@@ -1,0 +1,1661 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>AngeleDei · Matrix</title>
+<script src="https://cdn.jsdelivr.net/npm/@matrix-org/olm@3.2.15/olm.js"></script>
+<script src="https://unpkg.com/matrix-js-sdk@28.0.0/dist/browser-matrix.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/matrix-widget-api@1.20.0/dist/api.min.js"></script>
+<style>
+:root{--bg:#080d08;--panel:#101610;--border:#1f2d1f;--green:#00ff88;--dim:#00aa55;--text:#c8ffd8;--muted:#6a8a6a;--warn:#ffaa00;--err:#ff5555}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Courier New',monospace;background:var(--bg);color:var(--text);height:100dvh;overflow:hidden;-webkit-tap-highlight-color:transparent}
+.screen{display:flex;align-items:center;justify-content:center;height:100dvh;padding:16px;overflow-y:auto}
+.hidden{display:none!important}
+.box{background:var(--panel);border:1px solid var(--dim);padding:24px 20px;border-radius:10px;width:100%;max-width:420px;box-shadow:0 0 40px rgba(0,255,136,.12);margin:auto}
+.box h1{color:var(--green);text-align:center;letter-spacing:3px;font-size:20px;margin-bottom:6px;text-shadow:0 0 10px var(--green)}
+.sub{color:var(--muted);text-align:center;font-size:11px;line-height:1.5;margin-bottom:14px}
+label{display:block;color:var(--dim);font-size:10px;letter-spacing:1px;margin:12px 0 4px}
+input,textarea{width:100%;padding:12px;background:var(--bg);border:1px solid var(--border);color:var(--text);font-family:inherit;border-radius:5px;font-size:14px}
+textarea{min-height:64px;font-size:12px;resize:vertical}
+input:focus,textarea:focus{outline:none;border-color:var(--green)}
+button{width:100%;padding:13px;margin-top:12px;background:transparent;border:1px solid var(--green);color:var(--green);cursor:pointer;font-family:inherit;letter-spacing:1.5px;border-radius:5px;font-size:13px;font-weight:bold}
+button:active{background:var(--green);color:var(--bg)}
+button.sec{border-color:var(--border);color:var(--muted);font-size:11px;padding:10px}
+button:disabled{opacity:.45}
+.status{margin-top:10px;font-size:11px;color:var(--muted);text-align:center;min-height:14px;word-break:break-word;line-height:1.5}
+.ok{color:var(--green)!important}.bad{color:var(--warn)!important}
+.help{background:rgba(0,255,136,.05);border-left:2px solid var(--dim);padding:10px;margin-top:14px;font-size:10px;color:var(--muted);line-height:1.6}
+.help b{color:var(--green)}
+.kv{background:rgba(0,255,136,.05);border:1px solid var(--border);border-radius:5px;padding:10px;font-size:11px;line-height:1.7;word-break:break-all}
+.kv b{color:var(--green)}
+hr{border:none;border-top:1px solid var(--border);margin:18px 0}
+.sect{color:var(--green);font-size:12px;letter-spacing:2px;margin-bottom:8px}
+#chat{display:none;height:100dvh}
+.wrap{display:flex;height:100%;flex:1;width:100%;min-width:0}
+.side{width:82%;max-width:300px;background:var(--panel);border-right:1px solid var(--border);display:flex;flex-direction:column;position:fixed;top:0;left:0;height:100dvh;z-index:1000;transform:translateX(-100%);transition:transform .25s}
+.side.open{transform:translateX(0)}
+.side-h{padding:14px;border-bottom:1px solid var(--border);color:var(--green);letter-spacing:2px;font-size:13px;display:flex;justify-content:space-between;align-items:center}
+.x{background:none;border:none;color:var(--green);font-size:24px;width:32px;height:32px;padding:0;margin:0}
+.rooms{flex:1;overflow-y:auto}
+.room{padding:13px 14px;border-bottom:1px solid var(--border);cursor:pointer}
+.room.active{background:rgba(0,255,136,.1);border-left:3px solid var(--green)}
+.room-n{font-size:13px;display:flex;gap:6px}
+.room-m{color:var(--muted);font-size:10px;margin-top:3px}
+.main{flex:1;display:flex;flex-direction:column;min-width:0;width:100%}
+.head{padding:10px 12px;border-bottom:1px solid var(--border);background:var(--panel);display:flex;align-items:center;gap:8px}
+.head h2{color:var(--green);font-size:14px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ib{width:38px;height:34px;padding:0;margin:0;border:1px solid var(--border);font-size:15px;letter-spacing:0;flex:none}
+.cstat{padding:7px 12px;background:rgba(0,255,136,.08);border-bottom:1px solid var(--border);font-size:10px;color:var(--dim);cursor:pointer;display:flex;justify-content:space-between;gap:8px}
+.cstat.warn{background:rgba(255,170,0,.08);color:var(--warn)}
+.msgs{flex:1;overflow-y:auto;padding:14px;-webkit-overflow-scrolling:touch}
+.msg{margin-bottom:10px;padding:9px 11px;border-radius:6px;background:rgba(255,255,255,.02);border-left:2px solid var(--border)}
+.msg.own{border-left-color:var(--green);background:rgba(0,255,136,.05)}
+.msg.fail{border-left-color:var(--warn);background:rgba(255,170,0,.05);color:var(--warn);font-style:italic}
+.msg .s{color:var(--dim);font-size:11px;font-weight:bold}
+.msg .t{color:var(--muted);font-size:9px;margin-left:6px}
+.msg .b{margin-top:4px;font-size:13px;line-height:1.45;word-wrap:break-word;white-space:pre-wrap}
+.empty{color:var(--muted);text-align:center;margin-top:35%;font-style:italic;font-size:13px}
+.comp{padding:10px;border-top:1px solid var(--border);background:var(--panel);display:flex;gap:8px;padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+.comp input{flex:1}
+.comp button{width:auto;padding:12px 16px;margin:0;background:var(--green);color:var(--bg);border:none;flex:none}
+.ov{display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:1100;align-items:center;justify-content:center;padding:16px}
+.ov.active{display:flex}
+.modal{background:var(--panel);border:2px solid var(--green);border-radius:12px;padding:20px;width:100%;max-width:380px;text-align:center;box-shadow:0 0 50px rgba(0,255,136,.25)}
+.modal h3{color:var(--green);font-size:16px;margin-bottom:10px}
+.modal p{font-size:12px;line-height:1.5;margin-bottom:14px}
+.eg{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:16px}
+.ei{background:rgba(0,255,136,.05);border:1px solid var(--border);border-radius:6px;padding:6px 2px}
+.ei .c{font-size:26px;display:block}
+.ei .n{font-size:8px;color:var(--muted)}
+.row{display:flex;gap:8px}.row button{flex:1}
+.cf{background:var(--green)!important;color:var(--bg)!important}
+.cn{border-color:var(--warn)!important;color:var(--warn)!important}
+.fab{position:fixed;right:14px;bottom:calc(78px + env(safe-area-inset-bottom));width:46px;height:46px;border-radius:50%;background:var(--panel);border:2px solid var(--green);display:flex;align-items:center;justify-content:center;font-size:18px;z-index:1050;cursor:pointer;box-shadow:0 0 18px rgba(0,255,136,.3)}
+.fab.new{animation:p 1.6s infinite}
+@keyframes p{50%{box-shadow:0 0 28px rgba(0,255,136,.75)}}
+.logm{background:var(--panel);border:2px solid var(--green);border-radius:12px;width:100%;max-width:640px;height:78dvh;display:flex;flex-direction:column}
+.logh{padding:12px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;color:var(--green);font-size:13px}
+.logc{flex:1;overflow-y:auto;padding:10px;font-size:10px;line-height:1.55}
+.le{margin-bottom:6px;word-break:break-word;white-space:pre-wrap}
+.le.warn{color:var(--warn)}.le.error{color:var(--err)}.le.success{color:var(--green)}
+.logf{padding:10px;border-top:1px solid var(--border);display:flex;flex-wrap:wrap;gap:8px}
+.logf button{flex:1 1 40%;margin:0;padding:10px;font-size:11px;border-color:var(--border);color:var(--muted)}
+.badge{background:var(--warn);color:#000;border-radius:8px;padding:0 5px;font-size:9px}
+.msg.note{border-left-color:var(--border);color:var(--muted);font-size:11px;padding:6px 11px}
+.media{margin-top:6px}
+.media img{max-width:100%;max-height:320px;border-radius:6px;cursor:zoom-in;display:block}
+.media video{max-width:100%;max-height:320px;border-radius:6px;display:block;background:#000}
+.media audio{width:100%;max-width:320px}
+.media a{color:var(--green);cursor:pointer;text-decoration:underline}
+.mload{color:var(--muted);font-size:11px;font-style:italic}
+.callm{background:var(--panel);border:2px solid var(--green);border-radius:12px;width:100%;max-width:640px;height:86dvh;display:flex;flex-direction:column;padding:12px}
+.callh{display:flex;justify-content:space-between;gap:8px;color:var(--green);font-size:13px;margin-bottom:8px}
+.callh span:last-child{color:var(--muted);font-size:11px}
+.vids{position:relative;flex:1;background:#000;border-radius:8px;overflow:hidden;min-height:180px}
+#rvid{width:100%;height:100%;object-fit:contain}
+#lvid{position:absolute;right:8px;bottom:8px;width:28%;max-width:140px;border:1px solid var(--green);border-radius:6px;background:#111}
+.callbtns{display:flex;gap:8px}.callbtns button{flex:1;padding:12px 4px;font-size:12px}
+.red{border-color:var(--err)!important;color:var(--err)!important}
+#imgov img{max-width:100%;max-height:92dvh;border-radius:6px}
+.comp .rb{padding:12px 10px;background:transparent;border:1px solid var(--border);color:var(--green)}
+.newroom{width:auto;margin:10px;padding:11px;font-size:12px}
+.side-f{display:flex;gap:8px;padding:10px;border-top:1px solid var(--border);padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+.side-f button{flex:1;margin:0}
+.room.inv{background:rgba(255,170,0,.06);border-left:3px solid var(--warn);cursor:default}
+.room.inv .row button{margin-top:8px;padding:8px;font-size:12px}
+.sech{padding:8px 14px;font-size:10px;letter-spacing:2px;color:var(--muted);border-bottom:1px solid var(--border)}
+.recm video{width:100%;max-height:45dvh;background:#000;border-radius:8px;margin-bottom:8px}
+.recm audio{width:100%;margin-bottom:8px}
+.rectime{font-size:28px;color:var(--green);margin:6px 0 4px;font-weight:bold}
+.rectime.on::before{content:'● ';color:var(--err);animation:p 1s infinite}
+.formm{text-align:left;max-height:92dvh;overflow-y:auto}
+.formm h3{text-align:center}
+.tabs button{margin-top:0;font-size:12px;padding:10px}
+.chk{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text);letter-spacing:0}
+.chk input{width:auto}
+.hint{text-align:left;margin:4px 0 0}
+.res{max-height:180px;overflow-y:auto}
+.ru{padding:10px;border:1px solid var(--border);border-radius:5px;margin-top:6px;cursor:pointer;overflow-wrap:anywhere}
+.ru:active{background:rgba(0,255,136,.1)}
+.ru small{display:block;color:var(--muted);font-size:11px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{background:rgba(0,255,136,.1);border:1px solid var(--dim);border-radius:14px;padding:4px 10px;font-size:12px;overflow-wrap:anywhere;max-width:100%}
+.chip b{color:var(--warn);cursor:pointer;margin-left:6px}
+::-webkit-scrollbar{width:5px}::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+/* ---- sem rolagem horizontal: tudo quebra dentro da largura da tela ---- */
+html,body{max-width:100%;overflow-x:hidden}
+.main,.msgs,.head,.comp,.room,.box,.modal,.logm,.callm{min-width:0;max-width:100%}
+.msgs{overflow-x:hidden}
+.msg{max-width:100%;min-width:0;overflow:hidden}
+.msg .b,.msg .s,.room-n,.room-m,.status,.kv,.le,.callh span,.media a{overflow-wrap:anywhere;word-break:break-word}
+.msg .b{white-space:pre-wrap}
+.room-n{min-width:0}
+.media,.media img,.media video,.media audio{max-width:100%}
+/* ---- celular: fontes ~2px maiores; inputs ≥16px evitam o zoom automático do iOS (que gera barra horizontal) ---- */
+@media (max-width:900px){
+  body{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+  input,textarea{font-size:16px}
+  button{font-size:15px}
+  button.sec{font-size:13px}
+  label{font-size:12px}
+  .sub,.status,.kv{font-size:13px}
+  .help{font-size:12px}
+  .sect{font-size:14px}
+  .box h1{font-size:22px}
+  .side-h{font-size:15px}
+  .room-n{font-size:15px}
+  .room-m{font-size:12px}
+  .head h2{font-size:16px}
+  .ib{font-size:17px;width:40px;height:38px}
+  .head{gap:6px;padding:10px 8px}
+  .cstat{font-size:12px}
+  .msg .s{font-size:13px}
+  .msg .t{font-size:11px}
+  .msg .b{font-size:15px}
+  .msg.note,.mload{font-size:13px}
+  .empty{font-size:15px}
+  .modal h3{font-size:18px}
+  .modal p{font-size:14px}
+  .ei .n{font-size:10px}
+  .logh{font-size:15px}
+  .logc{font-size:12px}
+  .logf button{font-size:13px}
+  .badge{font-size:11px}
+  .callh{font-size:15px}.callh span:last-child{font-size:13px}
+  .callbtns button{font-size:14px}
+  .newroom{font-size:14px}
+  .side-f button{font-size:13px}
+  .sech{font-size:12px}
+  .ru{font-size:15px}.ru small{font-size:12px}
+  .chip{font-size:14px}
+  .chk{font-size:14px}
+  .tabs button{font-size:14px}
+  .comp .rb{padding:12px 9px;font-size:17px}
+}
+@media (max-width:380px){.ib{width:36px;height:36px;font-size:16px}.head{gap:4px}}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login" class="screen">
+  <div class="box">
+    <h1>MATRIX</h1>
+    <div class="sub">AngeleDei · cliente web</div>
+    <label>HOMESERVER</label>
+    <input id="hs" value="https://chat.angeledei.com.br">
+    <label>USER ID</label>
+    <input id="uid" placeholder="@usuario:chat.angeledei.com.br" autocapitalize="off">
+    <label>SENHA</label>
+    <input id="pwd" type="password">
+    <label>NOME DESTE DISPOSITIVO</label>
+    <input id="devname" value="AngeleDei Web">
+    <button onclick="doLogin()">CONECTAR</button>
+    <div id="lstatus" class="status"></div>
+  </div>
+</div>
+
+<!-- SEGURANÇA (inicial e acessível depois) -->
+<div id="security" class="screen hidden">
+  <div class="box">
+    <h1>🔐 SEGURANÇA</h1>
+    <div class="sub">Restaure as chaves ou verifique este dispositivo</div>
+    <div class="kv" id="devbox"></div>
+
+    <hr>
+    <div class="sect">RESTAURAR CHAVES</div>
+    <label>RECOVERY KEY (chave de recuperação)</label>
+    <textarea id="rkey" placeholder="EsTc xxxx xxxx ..." autocapitalize="off" spellcheck="false"></textarea>
+    <label>OU SENHA DO BACKUP / SECURITY PHRASE</label>
+    <input id="rpass" type="password">
+    <button onclick="doRestore()">RESTAURAR</button>
+    <div id="rstatus" class="status"></div>
+    <div class="help">
+      <b>Recovery Key</b> = chave do cofre (Secret Storage).<br>
+      <b>Security Phrase</b> = senha que você criou no Element.<br>
+      O app tenta os dois caminhos automaticamente.
+    </div>
+
+    <hr>
+    <div class="sect">VERIFICAR DISPOSITIVO</div>
+    <button class="sec" onclick="requestVerification()">PEDIR VERIFICAÇÃO AO MEU ELEMENT</button>
+    <button class="sec" onclick="scanPending()">VERIFICAR PEDIDOS PENDENTES</button>
+    <div id="vstatus" class="status"></div>
+
+    <hr>
+    <button onclick="enterChat()" id="chatbtn">ENTRAR NO CHAT</button>
+  </div>
+</div>
+
+<!-- CHAT -->
+<div id="chat">
+  <div class="ov" id="sideov" onclick="toggleSide()" style="z-index:999"></div>
+  <div class="wrap">
+    <div class="side" id="side">
+      <div class="side-h">SALAS <button class="x" onclick="toggleSide()">×</button></div>
+      <button class="newroom" onclick="openNewRoom()">＋ NOVA SALA / CONVERSA</button>
+      <div class="rooms" id="rooms"></div>
+      <div class="side-f">
+        <button class="sec" onclick="toggleSide();openSecurity()">🔑 Segurança</button>
+        <button class="sec" onclick="doLogout()">⏻ Sair</button>
+      </div>
+    </div>
+    <div class="main">
+      <div class="head">
+        <button class="ib" onclick="toggleSide()">☰</button>
+        <h2 id="rtitle">Selecione uma sala</h2>
+        <button class="ib" id="callA" onclick="startCall(false)" disabled title="Chamada de voz">📞</button>
+        <button class="ib" id="callV" onclick="startCall(true)" disabled title="Chamada de vídeo">🎥</button>
+        <button class="ib" id="invB" onclick="openInvite()" disabled title="Convidar pessoas">👥</button>
+        <button class="ib" onclick="openSecurity()">🔑</button>
+      </div>
+      <div class="cstat" id="cstat" onclick="openSecurity()">
+        <span id="cstattxt">…</span><span>🔑 abrir</span>
+      </div>
+      <div class="msgs" id="msgs"><div class="empty">Selecione uma sala</div></div>
+      <div class="comp">
+        <input id="mi" placeholder="Mensagem..." disabled onkeydown="if(event.key==='Enter')sendMsg()">
+        <button class="rb" id="recA" onclick="openRecorder(false)" disabled title="Gravar áudio">🎙</button>
+        <button class="rb" id="recV" onclick="openRecorder(true)" disabled title="Gravar vídeo">📹</button>
+        <button id="sb" onclick="sendMsg()" disabled>➤</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- EMOJIS -->
+<div class="ov" id="vov">
+  <div class="modal">
+    <h3>Verificação</h3>
+    <p>Os emojis abaixo são <b>idênticos</b> aos do outro dispositivo?</p>
+    <div class="eg" id="eg"></div>
+    <div id="dec" class="sub"></div>
+    <div class="row">
+      <button class="cn" onclick="sasMismatch()">Diferentes</button>
+      <button class="cf" onclick="sasConfirm()">Iguais</button>
+    </div>
+  </div>
+</div>
+
+<!-- CHAMADA -->
+<div class="ov" id="callov">
+  <div class="callm">
+    <div class="callh"><span id="calltitle">Chamada</span><span id="callstate"></span></div>
+    <div class="vids">
+      <video id="rvid" autoplay playsinline></video>
+      <video id="lvid" autoplay playsinline muted></video>
+    </div>
+    <div class="callbtns" id="cIn">
+      <button class="red" onclick="rejectCall()">Recusar</button>
+      <button onclick="answerCall(false)">Atender (voz)</button>
+      <button class="cf" onclick="answerCall(true)">Atender (vídeo)</button>
+    </div>
+    <div class="callbtns hidden" id="cAct">
+      <button id="bMic" onclick="toggleMic()">🎤 Mudo</button>
+      <button id="bCam" onclick="toggleCam()">📷 Câmera</button>
+      <button class="red" onclick="hangupCall()">Desligar</button>
+    </div>
+  </div>
+</div>
+
+<!-- GRAVADOR -->
+<div class="ov" id="recov">
+  <div class="modal recm">
+    <h3 id="rectitle">Gravar</h3>
+    <video id="recprev" autoplay playsinline muted class="hidden"></video>
+    <div id="recplay"></div>
+    <div class="rectime" id="rectime">00:00</div>
+    <div class="row" id="recR1">
+      <button class="cn" onclick="cancelRec()">Cancelar</button>
+      <button class="cf" onclick="stopRec()">⏹ Parar</button>
+    </div>
+    <div class="row hidden" id="recR2">
+      <button class="cn" onclick="cancelRec()">Descartar</button>
+      <button class="cf" id="recSend" onclick="sendRec()">➤ Enviar</button>
+    </div>
+    <div class="status" id="recst"></div>
+  </div>
+</div>
+
+<!-- NOVA SALA / CONVIDAR -->
+<div class="ov" id="roomov">
+  <div class="modal formm">
+    <h3 id="rmtitle">Nova sala</h3>
+    <div id="rmNew">
+      <div class="row tabs">
+        <button id="tDM" class="cf" onclick="setRoomKind('dm')">Conversa direta</button>
+        <button id="tGrp" onclick="setRoomKind('group')">Grupo</button>
+      </div>
+      <div id="grpF" class="hidden">
+        <label>NOME DA SALA</label><input id="rmName" placeholder="Ex.: Equipe">
+        <label>DESCRIÇÃO (opcional)</label><input id="rmTopic">
+        <label class="chk"><input type="checkbox" id="rmEnc" checked> Criptografia ponta a ponta</label>
+      </div>
+    </div>
+    <label>PESSOAS</label>
+    <input id="usrQ" placeholder="usuario  ou  @usuario:outro.servidor" autocapitalize="off" autocomplete="off" spellcheck="false" oninput="searchUsers()" onkeydown="if(event.key==='Enter'){event.preventDefault();addFirstResult()}">
+    <div class="sub hint" id="usrHint"></div>
+    <div class="res" id="usrRes"></div>
+    <div class="chips" id="chips"></div>
+    <div class="row">
+      <button class="cn" onclick="closeRoomModal()">Cancelar</button>
+      <button class="cf" id="rmGo" onclick="submitRoomModal()">Criar</button>
+    </div>
+    <div class="status" id="rmst"></div>
+  </div>
+</div>
+
+<!-- VISUALIZADOR DE IMAGEM -->
+<div class="ov" id="imgov" onclick="this.classList.remove('active')"><img id="imgfull" alt=""></div>
+
+<!-- LOGS -->
+<div class="fab" id="fab" onclick="toggleLogs()">📋</div>
+<div class="ov" id="lov">
+  <div class="logm">
+    <div class="logh"><span>📋 LOGS <span id="lcount" class="badge">0</span></span><button class="x" onclick="toggleLogs()">×</button></div>
+    <div class="logc" id="logc"></div>
+    <div class="logf">
+      <button onclick="logs=[];renderLogs()">LIMPAR</button>
+      <button onclick="copyLogs()">COPIAR</button>
+      <button onclick="diag()">DIAGNÓSTICO</button>
+      <button onclick="testMedia()">TESTAR MIC/CÂM</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ================= LOGS ================= */
+let logs=[],logOpen=false;
+const _l=console.log,_w=console.warn,_e=console.error;
+function fmt(a){return a.map(x=>{if(x instanceof Error)return x.name+': '+x.message;if(typeof x==='object'){try{return JSON.stringify(x)}catch(e){return String(x)}}return String(x)}).join(' ')}
+function push(t,m){logs.push({t,m,ts:new Date().toLocaleTimeString()});if(logs.length>400)logs.shift();document.getElementById('lcount').textContent=logs.length;if(logOpen)renderLogs();else document.getElementById('fab').classList.add('new')}
+function log(...a){push('info',fmt(a));_l.apply(console,a)}
+function ok(...a){push('success',fmt(a));_l.apply(console,a)}
+function warn(...a){push('warn',fmt(a));_w.apply(console,a)}
+function err(...a){push('error',fmt(a));_e.apply(console,a)}
+console.log=(...a)=>{const m=fmt(a);if(!m.startsWith('[PostmessageTransport]'))push('info',m)};console.warn=(...a)=>push('warn',fmt(a));console.error=(...a)=>push('error',fmt(a));
+function renderLogs(){const c=document.getElementById('logc');c.innerHTML=logs.map(l=>`<div class="le ${l.t}">[${l.ts}] ${esc(l.m)}</div>`).join('');c.scrollTop=c.scrollHeight}
+function toggleLogs(){logOpen=!logOpen;document.getElementById('lov').classList.toggle('active',logOpen);if(logOpen){document.getElementById('fab').classList.remove('new');renderLogs()}}
+function copyLogs(){const t=logs.map(l=>`[${l.ts}][${l.t}] ${l.m}`).join('\n');const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');alert('Logs copiados')}catch(e){alert('Copie manualmente')}ta.remove()}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+
+/* ================= ESTADO ================= */
+const SESSION_KEY='angeledei.session',CRYPTO_DB='angeledei-crypto';
+/* VerificationPhase do SDK v28: 1 Unsent, 2 Requested, 3 Ready, 4 Started, 5 Cancelled, 6 Done */
+const PH={UNSENT:1,REQUESTED:2,READY:3,STARTED:4,CANCELLED:5,DONE:6};
+const PH_NAME={1:'não enviado',2:'aguardando aceite',3:'pronto',4:'em andamento',5:'cancelado',6:'concluído'};
+let client=null,myUserId=null,myDeviceId=null,cryptoOK=false,room=null,synced=false;
+let ssssKey=null,ssssKeyId=null,activeRequest=null,verifier=null,sasCB=null,starting=false;
+let call=null,nodes=new WeakMap();
+const mediaCache=new Map();
+
+/* callbacks do Secret Storage: é isto que evita "getSecretStorageKey returned falsey" */
+const cryptoCallbacks={
+  getSecretStorageKey:async({keys},name)=>{
+    const ids=Object.keys(keys||{});
+    log('getSecretStorageKey →',ids,'ssssKey?',!!ssssKey);
+    if(!ssssKey)return null;
+    const id=(ssssKeyId&&keys[ssssKeyId])?ssssKeyId:ids[0];
+    return [id,ssssKey];
+  },
+  cacheSecretStorageKey:(id,info,key)=>{ssssKeyId=id;ssssKey=key}
+};
+
+/* ================= HELPERS CRYPTO ================= */
+const B58='123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+function b58dec(str){let n=0n;for(const ch of str){const i=B58.indexOf(ch);if(i<0)throw new Error('Caractere inválido na chave: "'+ch+'"');n=n*58n+BigInt(i)}
+let h=n.toString(16);if(h.length%2)h='0'+h;const out=[];for(let i=0;i<h.length;i+=2)out.push(parseInt(h.substr(i,2),16));
+for(const ch of str){if(ch==='1')out.unshift(0);else break}return new Uint8Array(out)}
+function decodeRecovery(key){
+  const clean=key.replace(/\s+/g,'');
+  if(typeof matrixcs.decodeRecoveryKey==='function'){try{return matrixcs.decodeRecoveryKey(clean)}catch(e){warn('decodeRecoveryKey do SDK falhou:',e.message)}}
+  const b=b58dec(clean);
+  if(b.length!==35)throw new Error('Chave com tamanho inválido ('+b.length+' bytes, esperado 35)');
+  if(b[0]!==0x8b||b[1]!==0x01)throw new Error('Prefixo da chave inválido — isto não é uma Recovery Key');
+  let p=0;for(let i=0;i<34;i++)p^=b[i];
+  if(p!==b[34])throw new Error('Dígito verificador não confere (chave digitada/copiada errado)');
+  return b.slice(2,34);
+}
+function b64bytes(s){const t=s.replace(/-/g,'+').replace(/_/g,'/');const pad=t+'='.repeat((4-t.length%4)%4);const bin=atob(pad);const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u}
+function bytesb64(u){let s='';for(let i=0;i<u.length;i++)s+=String.fromCharCode(u[i]);return btoa(s)}
+async function derivePass(pass,info){
+  const p=info&&info.passphrase;if(!p)throw new Error('Este cofre não usa senha (passphrase)');
+  if(typeof matrixcs.keyFromPassphrase==='function'){const r=await matrixcs.keyFromPassphrase(pass,p);return r.key||r}
+  if(!window.crypto||!crypto.subtle)throw new Error('PBKDF2 indisponível (abra a página em HTTPS)');
+  const enc=new TextEncoder();
+  const km=await crypto.subtle.importKey('raw',enc.encode(pass),'PBKDF2',false,['deriveBits']);
+  const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt:enc.encode(p.salt),iterations:p.iterations,hash:'SHA-512'},km,p.bits||256);
+  return new Uint8Array(bits);
+}
+function acct(type){try{const e=client.getAccountData(type);return e?e.getContent():null}catch(e){return null}}
+async function defaultKeyId(){
+  try{if(typeof client.getDefaultSecretStorageKeyId==='function'){const k=await client.getDefaultSecretStorageKeyId();if(k)return k}}catch(e){}
+  const d=acct('m.secret_storage.default_key');return d&&d.key?d.key:null;
+}
+async function getSecretSafe(name){
+  if(typeof client.getSecret==='function')return await client.getSecret(name);
+  const ss=client.secretStorage||(client._crypto&&client._crypto._secretStorage);
+  if(ss&&ss.get)return await ss.get(name);
+  throw new Error('API getSecret indisponível neste build');
+}
+
+/* ================= SESSÃO PERSISTENTE ================= */
+/* Sem isto, cada recarga criava um dispositivo novo (não verificado) e perdia as chaves. */
+function loadSession(){try{return JSON.parse(localStorage.getItem(SESSION_KEY))}catch(e){return null}}
+function saveSession(s){try{localStorage.setItem(SESSION_KEY,JSON.stringify(s))}catch(e){warn('Não foi possível salvar a sessão:',e.message)}}
+function clearSession(){try{localStorage.removeItem(SESSION_KEY)}catch(e){}}
+function deleteCryptoDB(){return new Promise(res=>{try{const r=indexedDB.deleteDatabase(CRYPTO_DB);r.onsuccess=r.onerror=r.onblocked=()=>res()}catch(e){res()}})}
+function makeCryptoStore(){
+  try{if(window.indexedDB&&matrixcs.IndexedDBCryptoStore)return new matrixcs.IndexedDBCryptoStore(window.indexedDB,CRYPTO_DB)}
+  catch(e){warn('IndexedDB indisponível, chaves só em memória:',e.message)}
+  return undefined;
+}
+
+/* ================= LOGIN ================= */
+async function doLogin(){
+  const hs=V('hs').replace(/\/+$/,''),uid=normUser(V('uid'),hs),pwd=document.getElementById('pwd').value,dn=V('devname')||'AngeleDei Web';
+  const st=document.getElementById('lstatus');
+  if(!hs||!uid||!pwd){st.textContent='Preencha todos os campos';return}
+  st.textContent='Conectando...';
+  try{
+    const tmp=matrixcs.createClient({baseUrl:hs});
+    const r=await tmp.login('m.login.password',{
+      identifier:{type:'m.id.user',user:uid},password:pwd,
+      initial_device_display_name:dn
+    });
+    ok('Login OK',r.user_id,r.device_id);
+    await deleteCryptoDB();
+    const s={hs,userId:r.user_id,deviceId:r.device_id,token:r.access_token,devName:dn};
+    saveSession(s);
+    await startSession(s,st,true);
+  }catch(e){err('Erro login:',e);st.textContent='Erro: '+(e.message||e)}
+}
+function V(id){return document.getElementById(id).value.trim()}
+/* "magno" + https://matrix.org → "@magno:matrix.org"; "magno:srv" → "@magno:srv" */
+function normUser(u,hs){
+  if(!u||u.startsWith('@'))return u;
+  if(u.includes(':'))return '@'+u;
+  let host='';try{host=new URL(hs).host}catch(e){}
+  return host?'@'+u+':'+host:u;
+}
+
+async function startSession(s,st,fresh){
+  myUserId=s.userId;myDeviceId=s.deviceId;
+  st.textContent='Inicializando criptografia...';
+  client=matrixcs.createClient({
+    baseUrl:s.hs,accessToken:s.token,userId:s.userId,deviceId:s.deviceId,
+    cryptoCallbacks,cryptoStore:makeCryptoStore(),
+    verificationMethods:['m.sas.v1'],
+    fallbackICEServerAllowed:true
+  });
+  client.on('Session.logged_out',()=>{warn('Sessão encerrada pelo servidor');clearSession();deleteCryptoDB().then(()=>location.reload())});
+  if(fresh){try{await client.setDeviceDetails(myDeviceId,{display_name:s.devName});ok('Nome do dispositivo definido:',s.devName)}catch(e){warn('setDeviceDetails falhou:',e.message)}}
+
+  cryptoOK=false;
+  if(window.Olm){
+    try{
+      await window.Olm.init();
+      await client.initCrypto();
+      cryptoOK=true;ok('Olm + initCrypto OK');
+      client.setGlobalErrorOnUnknownDevices(false);
+    }catch(e){warn('initCrypto falhou:',e.message,'— se persistir, saia (⏻) e entre de novo.')}
+  }else warn('Olm não carregou');
+
+  setupVerification();
+  setupCalls();
+  client.on('Room',()=>{if(synced)renderRooms()});
+  client.on('Room.myMembership',(rm,m,prev)=>{if(!synced)return;renderRooms();if(m==='invite'&&prev!=='invite'){log('✉️ Convite recebido:',rm.name||rm.roomId);document.getElementById('fab').classList.add('new')}});
+  client.on('Room.name',()=>{if(synced)renderRooms()});
+  client.on('Room.timeline',(ev,rm,toStart)=>{if(!toStart&&rm&&room&&rm.roomId===room)renderEvent(ev,true)});
+  /* só atualiza o que já está na tela: o eco do servidor da própria mensagem chega como OUTRO objeto,
+     é descriptografado e descartado pelo SDK (fica o eco local) — renderizá-lo duplicava a mensagem */
+  client.on('Event.decrypted',ev=>{if(room&&ev.getRoomId()===room&&nodes.has(ev))renderEvent(ev,false)});
+  client.on('sync',(state,prev,data)=>{
+    if(state==='PREPARED'||state==='SYNCING'){if(!synced)ok('Sincronizado');synced=true;renderRooms()}
+    if(state==='ERROR')warn('Erro de sincronização:',data&&data.error&&data.error.message);
+  });
+  st.textContent='Sincronizando...';
+  await client.startClient({initialSyncLimit:50});
+  document.getElementById('login').classList.add('hidden');
+  if(fresh)openSecurity(true);else enterChat();
+  diag();
+}
+
+/* ================= DIAGNÓSTICO ================= */
+async function diag(){
+  log('--- DIAGNÓSTICO ---');
+  log('Olm:',!!window.Olm,'| cryptoOK:',cryptoOK,'| device:',myDeviceId);
+  log('WebRTC:',typeof matrixcs.supportsMatrixCall==='function'?matrixcs.supportsMatrixCall():!!window.RTCPeerConnection,'| HTTPS/contexto seguro:',window.isSecureContext,'| WebCrypto:',!!(window.crypto&&crypto.subtle));
+  await mediaDiag();
+  if(!client)return;
+  try{log('defaultKeyId:',await defaultKeyId())}catch(e){}
+  try{
+    const c=client.getCrypto&&client.getCrypto();
+    if(c){
+      log('Cross-signing pronto:',await c.isCrossSigningReady());
+      const v=await c.getDeviceVerificationStatus(myUserId,myDeviceId);
+      log('Este dispositivo verificado (cross-signing):',!!(v&&v.crossSigningVerified));
+    }
+  }catch(e){warn('diag crypto:',e.message)}
+}
+async function refreshStatus(){
+  if(!cryptoOK){setCStat('⚠️ E2EE inativo');document.getElementById('cstat').classList.add('warn');return}
+  let ver=false;
+  try{const v=await client.getCrypto().getDeviceVerificationStatus(myUserId,myDeviceId);ver=!!(v&&v.crossSigningVerified)}catch(e){}
+  document.getElementById('cstat').classList.toggle('warn',!ver);
+  setCStat(ver?'✅ Verificado · '+myDeviceId:'🔒 E2EE ativo · '+myDeviceId+' · não verificado — toque para verificar');
+}
+
+/* ================= RESTAURAÇÃO ================= */
+async function doRestore(){
+  const rk=V('rkey'),rp=document.getElementById('rpass').value;
+  const st=document.getElementById('rstatus');st.className='status';
+  if(!cryptoOK){st.textContent='Criptografia não inicializada';st.className='status bad';return}
+  if(!rk&&!rp){st.textContent='Informe a recovery key ou a senha';st.className='status bad';return}
+  st.textContent='Consultando backup...';
+  let bi=null;
+  try{
+    bi=await client.getKeyBackupVersion();
+    log('backupInfo:',bi);
+    if(!bi||!bi.version)throw new Error('Nenhum backup de chaves no servidor. Ative no Element primeiro.');
+    const tries=[];
+
+    /* A) chave/senha usada DIRETAMENTE no backup */
+    if(rk){
+      try{st.textContent='Tentando chave → backup direto...';
+        const r=await client.restoreKeyBackupWithRecoveryKey(rk.replace(/\s+/g,''),undefined,undefined,bi);
+        return done(r,'recovery key direta');
+      }catch(e){tries.push('chave→backup: '+(e.errcode||e.message))}
+    }
+    if(rp&&typeof client.restoreKeyBackupWithPassword==='function'){
+      try{st.textContent='Tentando senha → backup direto...';
+        const r=await client.restoreKeyBackupWithPassword(rp,undefined,undefined,bi);
+        return done(r,'senha direta');
+      }catch(e){tries.push('senha→backup: '+(e.errcode||e.message))}
+    }
+
+    /* B) abrir o COFRE (Secret Storage) e pegar m.megolm_backup.v1 */
+    st.textContent='Abrindo cofre (Secret Storage)...';
+    ssssKeyId=await defaultKeyId();
+    log('defaultKeyId:',ssssKeyId);
+    if(!ssssKeyId)throw new Error('Cofre de segredos não encontrado nesta conta.');
+    const info=acct('m.secret_storage.key.'+ssssKeyId);
+    log('key info:',info);
+    if(rk){ssssKey=decodeRecovery(rk);ok('Recovery key decodificada (32 bytes)')}
+    else{ssssKey=await derivePass(rp,info);ok('Chave derivada da senha')}
+
+    let secret=null;
+    try{secret=await getSecretSafe('m.megolm_backup.v1')}
+    catch(e){tries.push('getSecret: '+(e.errcode||e.message));throw new Error('Não foi possível abrir o cofre. Chave/senha incorreta, ou o cofre usa outro método. Detalhes: '+tries.join(' | '))}
+    if(!secret)throw new Error('Cofre aberto, mas não contém a chave do backup (m.megolm_backup.v1).');
+    ok('Segredo do backup obtido do cofre');
+
+    if(typeof client.restoreKeyBackupWithSecretStorage==='function'){
+      try{const r=await client.restoreKeyBackupWithSecretStorage(bi);return done(r,'secret storage')}
+      catch(e){tries.push('restoreWithSecretStorage: '+(e.errcode||e.message))}
+    }
+    if(typeof client.restoreKeyBackup==='function'){
+      const priv=b64bytes(secret);
+      const r=await client.restoreKeyBackup(priv,undefined,undefined,bi);
+      return done(r,'chave do cofre manual');
+    }
+    throw new Error('Nenhum método de restauração disponível. Tentativas: '+tries.join(' | '));
+  }catch(e){
+    err('Erro no restore:',e);
+    let m=e.errcode==='RESTORE_BACKUP_ERROR_BAD_KEY'?'A chave não corresponde a ESTE backup (tente a Security Phrase, ou o backup foi recriado no Element).':(e.message||String(e));
+    st.textContent='❌ '+m;st.className='status bad';
+  }
+  function done(r,how){
+    ok('Backup restaurado via '+how,r);
+    st.textContent='✅ '+(r&&r.imported!=null?r.imported+' chaves importadas de '+r.total:'Chaves restauradas')+' ('+how+')';
+    st.className='status ok';
+    try{client.checkKeyBackup&&client.checkKeyBackup()}catch(e){}
+    if(room){const rm=client.getRoom(room);if(rm)selectRoom(rm)}
+    return true;
+  }
+}
+
+/* ================= VERIFICAÇÃO ================= */
+function setupVerification(){
+  const h=req=>onRequest(req);
+  /* o SDK v28 emite os DOIS eventos para o mesmo pedido; onRequest ignora duplicados */
+  client.on('crypto.verification.request',h);
+  client.on('crypto.verificationRequestReceived',h);
+  ok('Listeners de verificação registrados');
+}
+function vstat(t){document.getElementById('vstatus').textContent=t}
+function finished(r){return r.phase===PH.DONE||r.phase===PH.CANCELLED}
+function onRequest(req){
+  if(!req||req===activeRequest)return;
+  if(activeRequest&&!finished(activeRequest)&&activeRequest.phase===PH.STARTED){
+    warn('Já existe uma verificação em andamento; novo pedido ignorado');return;
+  }
+  activeRequest=req;verifier=null;sasCB=null;starting=false;
+  log('🔔 Pedido de verificação',{from:req.otherUserId,dev:req.otherDeviceId,phase:req.phase,methods:req.methods,mine:req.initiatedByMe});
+  if(req.on)req.on('change',()=>onChange(req));
+  onChange(req);
+}
+async function onChange(req){
+  if(req!==activeRequest)return;
+  const ph=req.phase;
+  log('verificação: fase',ph,PH_NAME[ph]||'',{verifier:!!req.verifier,methods:req.methods});
+  vstat('Verificação com '+req.otherUserId+(req.otherDeviceId?' ('+req.otherDeviceId+')':'')+': '+(PH_NAME[ph]||ph));
+  if(req.verifier)attach(req.verifier);
+
+  if(ph===PH.REQUESTED&&!req.initiatedByMe&&!req._accepting){
+    req._accepting=true;
+    if(!req.isSelfVerification&&!confirm('Aceitar pedido de verificação de '+req.otherUserId+'?')){try{await req.cancel()}catch(e){}return}
+    try{await req.accept();ok('Pedido aceito (ready enviado)')}catch(e){err('accept falhou:',e);req._accepting=false}
+  }else if(ph===PH.READY&&!req.verifier&&!starting){
+    starting=true;
+    /* dá chance ao outro lado iniciar; se não iniciar, nós iniciamos o SAS (emojis) */
+    setTimeout(()=>{
+      if(req!==activeRequest||req.verifier||req.phase!==PH.READY)return;
+      try{
+        const v=req.beginKeyVerification('m.sas.v1');
+        log('SAS iniciado por nós');attach(v);
+      }catch(e){err('Falha ao iniciar SAS:',e);starting=false}
+    },1200);
+  }else if(ph===PH.DONE){
+    onVerified();
+  }else if(ph===PH.CANCELLED){
+    warn('Verificação cancelada',{por:req.cancellingUserId,code:req.cancellationCode});
+    closeSas();vstat('❌ Cancelada'+(req.cancellationCode?' ('+req.cancellationCode+')':''));
+  }
+}
+function attach(v){
+  if(!v||verifier===v)return;verifier=v;
+  log('Verifier anexado:',v.constructor&&v.constructor.name);
+  if(v.on){
+    v.on('show_sas',cb=>showSas(cb));
+    v.on('cancel',e=>{warn('verifier cancel',e&&e.message||e);closeSas()});
+  }
+  const cb=v.getShowSasCallbacks&&v.getShowSasCallbacks();if(cb)showSas(cb);
+  /* verify() é idempotente: envia accept/key e resolve quando concluído */
+  v.verify().then(()=>{ok('SAS concluído');onVerified()}).catch(e=>{warn('SAS encerrado:',e&&e.message||e);closeSas()});
+}
+let verifiedNotified=false;
+function onVerified(){
+  closeSas();vstat('✅ Verificado! Recebendo chaves do outro dispositivo...');
+  if(verifiedNotified)return;verifiedNotified=true;
+  ok('Verificação concluída — o SDK solicita automaticamente as chaves de cross-signing e do backup');
+  setTimeout(()=>{verifiedNotified=false;refreshStatus();diag()},4000);
+  setTimeout(refreshStatus,12000);
+}
+function showSas(cb){
+  if(!cb)return;
+  sasCB=cb;const sas=cb.sas||cb;
+  let list=[];const e=sas.emoji;
+  if(Array.isArray(e))list=e.map(x=>Array.isArray(x)?{c:x[0],n:x[1]}:{c:x.emoji||x,n:x.name||''});
+  else if(e&&typeof e==='object')list=Object.keys(e).sort((a,b)=>a-b).map(k=>({c:e[k][0],n:e[k][1]}));
+  log('Emojis:',list.map(x=>x.c).join(' '));
+  document.getElementById('eg').innerHTML=list.map(x=>`<div class="ei"><span class="c">${esc(x.c)}</span><span class="n">${esc(x.n)}</span></div>`).join('');
+  document.getElementById('dec').textContent=sas.decimal?('Decimal: '+sas.decimal.join(' – ')):'';
+  document.getElementById('vov').classList.add('active');
+}
+function closeSas(){document.getElementById('vov').classList.remove('active')}
+async function sasConfirm(){
+  try{
+    if(!sasCB||!sasCB.confirm)throw new Error('Nenhuma comparação de emojis ativa');
+    closeSas();vstat('Confirmado. Aguardando o outro dispositivo confirmar...');
+    await sasCB.confirm();ok('Confirmado pelo usuário');
+  }catch(e){err('confirm:',e);alert(e.message)}
+}
+async function sasMismatch(){
+  try{if(sasCB&&sasCB.mismatch)sasCB.mismatch();else if(activeRequest)await activeRequest.cancel();warn('Emojis divergentes');closeSas()}catch(e){err(e)}
+}
+async function requestVerification(){
+  if(!cryptoOK){vstat('❌ Criptografia não inicializada');return}
+  try{
+    vstat('Enviando pedido aos seus outros dispositivos...');
+    const c=client.getCrypto&&client.getCrypto();
+    let req;
+    if(c&&c.requestOwnUserVerification)req=await c.requestOwnUserVerification();
+    else if(typeof client.requestVerification==='function')req=await client.requestVerification(myUserId);
+    else throw new Error('Este build não suporta solicitar verificação');
+    ok('Pedido enviado — aceite no Element');onRequest(req);
+  }catch(e){err('requestVerification:',e);vstat('❌ '+e.message)}
+}
+function scanPending(){
+  if(activeRequest&&!finished(activeRequest)){onChange(activeRequest);const cb=verifier&&verifier.getShowSasCallbacks&&verifier.getShowSasCallbacks();if(cb)showSas(cb)}
+  else vstat('Nenhum pedido pendente. Inicie pelo Element ou use o botão acima.');
+}
+
+/* ================= MÍDIA ================= */
+const MAX_AUTO=25*1024*1024;
+function fmtSize(n){return n>1048576?(n/1048576).toFixed(1)+' MB':Math.ceil(n/1024)+' KB'}
+async function downloadMxc(mxc){
+  const m=/^mxc:\/\/([^/]+)\/([^/?#]+)/.exec(mxc||'');if(!m)throw new Error('URL mxc inválida');
+  const base=client.baseUrl.replace(/\/+$/,''),s=encodeURIComponent(m[1]),id=encodeURIComponent(m[2]);
+  const headers={Authorization:'Bearer '+client.getAccessToken()};
+  /* mídia autenticada (Synapse ≥1.111) primeiro; depois o endpoint legado */
+  const urls=[`${base}/_matrix/client/v1/media/download/${s}/${id}?allow_redirect=true`,`${base}/_matrix/media/v3/download/${s}/${id}?allow_redirect=true`];
+  let last=null;
+  for(const u of urls){
+    try{const r=await fetch(u,{headers});if(r.ok)return await r.arrayBuffer();last=new Error('HTTP '+r.status)}
+    catch(e){last=e}
+  }
+  throw last||new Error('falha no download');
+}
+async function decryptAttachment(buf,file){
+  if(!window.crypto||!crypto.subtle)throw new Error('WebCrypto indisponível (abra em HTTPS)');
+  const want=file.hashes&&file.hashes.sha256;
+  if(want){
+    const got=bytesb64(new Uint8Array(await crypto.subtle.digest('SHA-256',buf))).replace(/=+$/,'');
+    if(got!==want.replace(/=+$/,''))throw new Error('hash do anexo não confere');
+  }
+  const k=await crypto.subtle.importKey('jwk',file.key,{name:'AES-CTR'},false,['decrypt']);
+  return crypto.subtle.decrypt({name:'AES-CTR',counter:b64bytes(file.iv),length:64},k,buf);
+}
+/* src = {file?:EncryptedFile, url?:mxc, mime?:string}; kind = image|video|audio|file */
+function mediaURL(src,kind){
+  const mxc=src&&(src.file?src.file.url:src.url);
+  if(!mxc)return Promise.reject(new Error('mensagem sem URL de mídia'));
+  const key=mxc+'|'+kind;
+  if(mediaCache.has(key))return mediaCache.get(key);
+  const p=(async()=>{
+    let buf=await downloadMxc(mxc);
+    if(src.file)buf=await decryptAttachment(buf,src.file);
+    let mime=String(src.mime||'').toLowerCase();
+    /* nunca criar blob HTML/JS a partir de mimetype remoto */
+    if(kind==='file'||!mime.startsWith(kind+'/'))mime=kind==='file'?'application/octet-stream':'';
+    return URL.createObjectURL(new Blob([buf],mime?{type:mime}:{}));
+  })();
+  mediaCache.set(key,p);p.catch(()=>mediaCache.delete(key));
+  return p;
+}
+function mediaSrc(c){const i=c.info||{};return {file:c.file,url:c.url,mime:i.mimetype}}
+function thumbSrc(c){const i=c.info||{};if(!i.thumbnail_file&&!i.thumbnail_url)return null;return {file:i.thumbnail_file,url:i.thumbnail_url,mime:(i.thumbnail_info||{}).mimetype}}
+async function openImage(src){
+  const ov=document.getElementById('imgov'),im=document.getElementById('imgfull');
+  im.removeAttribute('src');ov.classList.add('active');
+  try{im.src=await mediaURL(src,'image')}catch(e){err('imagem:',e);ov.classList.remove('active');alert('Falha ao abrir imagem: '+e.message)}
+}
+async function loadMedia(d,ev){
+  const c=ev.getContent()||{},box=d.querySelector('.media');if(!box)return;
+  const mt=ev.getType()==='m.sticker'?'m.image':c.msgtype,info=c.info||{},full=mediaSrc(c);
+  const fail=e=>{err('mídia:',e);box.innerHTML=`<span class="mload">⚠️ falha ao carregar mídia: ${esc(e.message||e)}</span>`};
+  const lazy=(label,fn)=>{const a=document.createElement('a');a.textContent=label;a.onclick=()=>{box.innerHTML='<span class="mload">carregando…</span>';fn().catch(fail)};box.replaceChildren(a)};
+  try{
+    if(mt==='m.image'){
+      const img=new Image();img.alt=c.body||'';
+      img.src=await mediaURL(thumbSrc(c)||full,'image');
+      img.onclick=()=>openImage(full);
+      img.onerror=()=>fail(new Error('formato de imagem não suportado'));
+      box.replaceChildren(img);
+    }else if(mt==='m.video'||mt==='m.audio'){
+      const kind=mt==='m.video'?'video':'audio';
+      const play=async()=>{const el=document.createElement(kind);el.controls=true;if(kind==='video')el.playsInline=true;el.src=await mediaURL(full,kind);box.replaceChildren(el)};
+      if((info.size||0)>MAX_AUTO)lazy('▶ carregar '+(kind==='video'?'vídeo':'áudio')+' ('+fmtSize(info.size)+')',play);
+      else await play();
+    }else{
+      lazy('⬇ '+(c.body||'arquivo')+(info.size?' ('+fmtSize(info.size)+')':''),async()=>{
+        const u=await mediaURL(full,'file');
+        const a=document.createElement('a');a.href=u;a.download=c.body||'arquivo';document.body.appendChild(a);a.click();a.remove();
+        loadMedia(d,ev);
+      });
+    }
+  }catch(e){fail(e)}
+}
+
+/* ================= TIMELINE ================= */
+function eventView(ev){
+  const type=ev.getType(),c=ev.getContent()||{},own=ev.getSender()===myUserId;
+  const who=(ev.sender&&ev.sender.name)||ev.getSender();
+  const t=new Date(ev.getTs()).toLocaleTimeString(),lock=ev.isEncrypted()?' 🔒':'';
+  const head=`<span class="s">${esc(who)}</span><span class="t">${t}${lock}</span>`;
+  const cls='msg'+(own?' own':'');
+  /* apagada vem antes de "criptografada": uma mensagem cifrada apagada não tem mais o que descriptografar */
+  if(ev.isRedacted&&ev.isRedacted())return (type==='m.room.message'||type==='m.sticker'||type==='m.room.encrypted')?{cls:'msg note',h:`${head}<div class="b">🗑 mensagem apagada</div>`}:null;
+  if((ev.isDecryptionFailure&&ev.isDecryptionFailure())||c.msgtype==='m.bad.encrypted')
+    return {cls:'msg fail',h:`${head}<div class="b">Mensagem criptografada — restaure as chaves (🔑) ou verifique o dispositivo.</div>`};
+  if(type==='m.room.encrypted')return {cls,h:`${head}<div class="b mload">🔓 descriptografando…</div>`};
+  if(type==='m.call.invite'){const v=/m=video/.test((c.offer&&c.offer.sdp)||'');return {cls:'msg note',h:`${head}<div class="b">${v?'🎥':'📞'} iniciou uma chamada de ${v?'vídeo':'voz'}</div>`}}
+  if(type==='m.call.hangup'||type==='m.call.reject')return {cls:'msg note',h:`${head}<div class="b">📞 chamada encerrada</div>`};
+  if(RING_TYPES.includes(type))return {cls:'msg note',h:`${head}<div class="b">📞 ligou (${/audio|voice/.test(String(c['m.call.intent']||''))?'voz':'vídeo'})</div>`};
+  if(type===RTC_DECLINE)return {cls:'msg note',h:`${head}<div class="b">📞 recusou a chamada</div>`};
+  if(type==='m.sticker')return {cls,h:`${head}<div class="media"><span class="mload">carregando…</span></div>`,media:true};
+  if(type!=='m.room.message')return null;
+  const body=typeof c.body==='string'?c.body:'';
+  switch(c.msgtype){
+    case 'm.image':case 'm.video':case 'm.audio':case 'm.file':
+      return {cls,h:`${head}<div class="b">${esc(body)}</div><div class="media"><span class="mload">carregando…</span></div>`,media:true};
+    case 'm.emote':return {cls,h:`${head}<div class="b">* ${esc(who)} ${esc(body)}</div>`};
+    default:return body?{cls,h:`${head}<div class="b">${esc(body)}</div>`}:null;
+  }
+}
+function renderEvent(ev,scroll){
+  const m=document.getElementById('msgs');
+  let d=nodes.get(ev);
+  const v=eventView(ev);
+  if(!v){if(d){d.remove();nodes.delete(ev)}return}
+  const near=m.scrollHeight-m.scrollTop-m.clientHeight<80;
+  if(!d){const em=m.querySelector('.empty');if(em)em.remove();d=document.createElement('div');m.appendChild(d);nodes.set(ev,d)}
+  d.className=v.cls;d.innerHTML=v.h;
+  if(v.media)loadMedia(d,ev);
+  if(scroll||near)m.scrollTop=m.scrollHeight;
+}
+
+/* ================= CHAMADAS (VoIP 1:1) ================= */
+const CALL_ST={fledgling:'Preparando…',invite_sent:'Chamando…',wait_local_media:'Aguardando microfone/câmera…',create_offer:'Conectando…',create_answer:'Conectando…',connecting:'Conectando…',connected:'🟢 Conectado',ringing:'Chamada recebida…',ended:'Encerrada'};
+function setupCalls(){
+  client.on('Call.incoming',c=>{
+    log('📞 Chamada recebida',{room:c.roomId,from:c.getOpponentMember&&c.getOpponentMember()&&c.getOpponentMember().userId});
+    if(call&&call.state!=='ended'){try{c.hangup('user_busy',false)}catch(e){}return}
+    bindCall(c,true);
+  });
+  /* diagnóstico: registra todo evento de chamada que chega (de quem, versão, motivo) */
+  client.on('received_voip_event',ev=>{
+    try{const c=ev.getContent()||{};log('⇠ evento de chamada',ev.getType(),{de:ev.getSender(),call:c.call_id,versao:c.version,party:c.party_id,motivo:c.reason,conf:c.conf_id})}catch(e){}
+  });
+  setupElementCall();
+}
+function mediaOK(){
+  if(!window.isSecureContext||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+    alert('Chamadas exigem a página em HTTPS (ou localhost) e permissão de microfone/câmera.');return false;
+  }
+  return true;
+}
+function releaseMedia(){try{client&&client.getMediaHandler().stopAllStreams()}catch(e){}}
+async function permState(name){try{return (await navigator.permissions.query({name})).state}catch(e){return 'unknown'}}
+/* restrições que funcionaram neste aparelho; o SDK passa a usá-las (ver patchMediaHandler) */
+let mediaConf={audio:true,video:{width:{ideal:640},height:{ideal:360}}};
+function patchMediaHandler(){
+  try{
+    if(!client)return;
+    const mh=client.getMediaHandler();if(mh._patched)return;mh._patched=true;
+    /* o SDK pede vídeo EXATAMENTE 640x360 no Chrome, o que falha em muitas câmeras de celular */
+    mh.getUserMediaContraints=(a,v)=>({audio:a?mediaConf.audio:false,video:v?mediaConf.video:false});
+  }catch(e){warn('patchMediaHandler:',e.message)}
+}
+async function listInputs(){
+  try{return (await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audioinput'||d.kind==='videoinput')}catch(e){return []}
+}
+async function mediaDiag(){
+  const devs=await listInputs();
+  log('Mídia: mic='+await permState('microphone')+' câmera='+await permState('camera')+' | seguro='+window.isSecureContext+' | iframe='+(window.top!==window));
+  log('Dispositivos:',devs.length?devs.map(d=>d.kind+': '+(d.label||'(sem nome)')+(d.deviceId==='default'?' [padrão]':'')).join(' · '):'nenhum listado');
+  log('Navegador:',navigator.userAgent);
+}
+/* tenta uma lista de restrições; devolve a primeira que abre o dispositivo */
+async function probe(kind,cands){
+  let last=null;
+  for(const c of cands){
+    try{
+      const s=await navigator.mediaDevices.getUserMedia({[kind]:c});
+      const tr=s.getTracks();log('✔ '+kind+' OK:',tr[0]&&tr[0].label||'',JSON.stringify(c));
+      tr.forEach(t=>t.stop());return {conf:c};
+    }catch(e){last=e;warn('✖ '+kind+' falhou',JSON.stringify(c),e.name,e.message);
+      if(e.name==='NotAllowedError'||e.name==='SecurityError')break;
+      await new Promise(r=>setTimeout(r,250));
+    }
+  }
+  return {err:last};
+}
+function sameDevs(devs,kind){const ids=devs.filter(d=>d.kind===kind&&d.deviceId&&d.deviceId!=='default'&&d.deviceId!=='communications').map(d=>d.deviceId);return [...new Set(ids)]}
+/* Pede microfone/câmera a cada chamada. Retorna se haverá vídeo, ou null se o microfone não abriu. */
+async function acquireMedia(video){
+  if(!mediaOK())return null;
+  releaseMedia();patchMediaHandler();
+  await new Promise(r=>setTimeout(r,300));
+  const noProc={echoCancellation:false,noiseSuppression:false,autoGainControl:false};
+  let a=await probe('audio',[true,noProc]);
+  if(a.err&&a.err.name!=='NotAllowedError'){
+    const devs=await listInputs();
+    const ids=sameDevs(devs,'audioinput');
+    if(ids.length){log('Tentando cada microfone individualmente ('+ids.length+')');a=await probe('audio',ids.flatMap(id=>[{deviceId:{exact:id}},{deviceId:{exact:id},...noProc}]))}
+  }
+  if(a.err){
+    const e=a.err;await mediaDiag();
+    let msg;
+    if(e.name==='NotAllowedError'||e.name==='SecurityError')
+      msg=(await permState('microphone'))==='denied'?'O acesso ao microfone está BLOQUEADO para este site.\n\nToque no ícone 🔒 ao lado do endereço → Permissões → permita Microfone e Câmera, e tente de novo.'
+                                                 :'Permissão de microfone não concedida. Tente de novo e toque em "Permitir".';
+    else if(e.name==='NotFoundError')msg='Nenhum microfone encontrado neste aparelho.';
+    else if(e.name==='NotReadableError')msg='O navegador não conseguiu abrir o microfone (o sistema recusou), mesmo testando cada microfone disponível.\n\n'+
+      '• Android: Configurações → Apps → (seu navegador) → Permissões → Microfone = Permitir; desative "Ok Google"/Assistente por voz e reinicie o navegador.\n'+
+      '• Windows: Configurações → Privacidade → Microfone → permitir apps da área de trabalho; Som → Gravação → microfone padrão → Avançado → desmarque "Permitir que aplicativos assumam controle exclusivo".\n'+
+      '• Não use o navegador embutido do VS Code; abra no Chrome/Edge/Firefox.\n\nDetalhes nos logs (📋).';
+    else msg='Não foi possível acessar o microfone: '+e.message;
+    if(/; wv\)|AngeleDeiApp/.test(navigator.userAgent))err('WebView Android: o app hospedeiro precisa (1) declarar RECORD_AUDIO, CAMERA e MODIFY_AUDIO_SETTINGS no AndroidManifest e (2) chamar request.grant() em WebChromeClient.onPermissionRequest. Erro: '+e.name);
+    alert(msg);return null;
+  }
+  mediaConf.audio=a.conf;
+  if(!video)return false;
+  let v=await probe('video',[{width:{ideal:640},height:{ideal:360}},{facingMode:'user'},true]);
+  if(v.err&&v.err.name!=='NotAllowedError'){
+    const ids=sameDevs(await listInputs(),'videoinput');
+    if(ids.length)v=await probe('video',ids.map(id=>({deviceId:{exact:id},width:{ideal:640},height:{ideal:360}})));
+  }
+  if(v.err){warn('Câmera indisponível ('+v.err.name+') — seguindo só com áudio');return false}
+  mediaConf.video=v.conf===true?{}:v.conf;
+  return true;
+}
+async function testMedia(){
+  if(call&&call.state!=='ended'){alert('Encerre a chamada antes de testar.');return}
+  log('--- TESTE DE MICROFONE/CÂMERA ---');await mediaDiag();
+  const r=await acquireMedia(true);
+  if(r!==null){ok('Resultado: microfone OK'+(r?' · câmera OK':' · câmera indisponível'));alert('✅ Microfone OK'+(r?' e câmera OK':' (câmera indisponível)'))}
+}
+let placing=false;
+async function startCall(video){
+  if(!useLegacyCalls())return startECall(video);
+  if(!room||!mediaOK())return;
+  if(call&&call.state!=='ended'){document.getElementById('callov').classList.add('active');return}
+  /* evita duas chamadas paralelas por toque duplo enquanto o microfone é aberto */
+  if(placing)return;placing=true;
+  try{
+    const rm=client.getRoom(room),n=rm?rm.getJoinedMemberCount():0;
+    if(n!==2&&!confirm('Chamadas funcionam em conversas 1:1 (sala com 2 membros). Esta sala tem '+n+'. Tentar mesmo assim?'))return;
+    const v=await acquireMedia(video);if(v===null)return;video=v;
+    const c=matrixcs.createNewMatrixCall(client,room);
+    if(!c){alert('Este navegador não suporta chamadas WebRTC.');return}
+    bindCall(c,false);
+    try{video?await c.placeVideoCall():await c.placeVoiceCall();if(c.state!=='ended')log('Chamada iniciada',video?'(vídeo)':'(voz)')}
+    catch(e){err('Falha ao iniciar chamada:',e);setCallState('❌ '+(e.message||e))}
+  }finally{placing=false}
+}
+function bindCall(c,incoming){
+  call=c;
+  const rm=client.getRoom(c.roomId);
+  document.getElementById('calltitle').textContent='📞 '+(rm?rm.name:c.roomId);
+  document.getElementById('cIn').classList.toggle('hidden',!incoming);
+  document.getElementById('cAct').classList.toggle('hidden',incoming);
+  setCallState(incoming?'Chamada recebida…':'Chamando…');
+  document.getElementById('callov').classList.add('active');
+  if(incoming&&navigator.vibrate)navigator.vibrate([400,200,400,200,400]);
+  c.on('state',s=>{log('chamada:',s);if(call===c)setCallState(CALL_ST[s]||s);if(s==='connected'){document.getElementById('cIn').classList.add('hidden');document.getElementById('cAct').classList.remove('hidden')}});
+  c.on('feeds_changed',()=>{if(call===c)updateFeeds(c)});
+  /* diagnóstico: mostra QUEM encerrou (este app ou o outro lado) e de onde veio a chamada de encerramento */
+  if(c.terminate&&!c._diag){c._diag=true;const t=c.terminate.bind(c);c.terminate=(party,reason,emit)=>{
+    if(c.state!=='ended')warn('Encerrando chamada: por '+(party==='remote'?'OUTRO LADO':'ESTE APP')+', motivo='+reason+', estado='+c.state+'\n'+String(new Error().stack||'').split('\n').slice(2,7).join('\n'));
+    return t(party,reason,emit)}}
+  c.on('hangup',()=>{log('Chamada encerrada',c.hangupReason||'','·',c.hangupParty==='remote'?'pelo outro lado':'por este app');if(call===c)endCallUI(c.hangupReason)});
+  c.on('error',e=>{err('Erro na chamada:',e);if(call===c)setCallState('❌ '+(e.message||e.code||e))});
+  updateFeeds(c);
+}
+function setCallState(t){document.getElementById('callstate').textContent=t}
+function setStream(id,stream){
+  const el=document.getElementById(id);
+  if(el.srcObject!==stream){el.srcObject=stream||null;if(stream)el.play().catch(e=>warn('play '+id+':',e.message))}
+}
+function updateFeeds(c){
+  const rf=c.getRemoteFeeds(),lf=c.getLocalFeeds();
+  const r=rf.find(f=>f.purpose==='m.usermedia')||rf[0],l=lf.find(f=>f.purpose==='m.usermedia')||lf[0];
+  setStream('rvid',r&&r.stream);setStream('lvid',l&&l.stream);
+  document.getElementById('lvid').style.display=l&&l.stream&&l.stream.getVideoTracks().length?'':'none';
+}
+async function answerCall(video){
+  if(!call)return;
+  setCallState('Pedindo microfone/câmera…');
+  const v=await acquireMedia(video);
+  if(v===null){setCallState('❌ Sem acesso ao microfone — toque em Atender para tentar de novo');return}
+  video=v;
+  if(!call)return;
+  document.getElementById('cIn').classList.add('hidden');document.getElementById('cAct').classList.remove('hidden');
+  setCallState('Atendendo…');
+  try{await call.answer(true,video)}catch(e){err('answer:',e);setCallState('❌ '+(e.message||e))}
+}
+function rejectCall(){if(!call)return;try{call.reject()}catch(e){try{call.hangup('user_hangup',false)}catch(_){}}endCallUI()}
+function hangupCall(){if(!call)return;try{call.hangup('user_hangup',false)}catch(e){err('hangup:',e)}endCallUI()}
+function toggleMic(){if(!call)return;const m=!call.isMicrophoneMuted();call.setMicrophoneMuted(m);document.getElementById('bMic').textContent=m?'🔇 Ativar mic':'🎤 Mudo'}
+async function toggleCam(){if(!call)return;const m=!call.isLocalVideoMuted();try{await call.setLocalVideoMuted(m)}catch(e){err('câmera:',e)}document.getElementById('bCam').textContent=m?'📷 Ligar câmera':'📷 Câmera';updateFeeds(call)}
+function endCallUI(reason){
+  setStream('rvid',null);setStream('lvid',null);
+  releaseMedia();
+  if(navigator.vibrate)navigator.vibrate(0);
+  setCallState('Encerrada'+(reason?' ('+reason+')':''));
+  call=null;
+  document.getElementById('bMic').textContent='🎤 Mudo';document.getElementById('bCam').textContent='📷 Câmera';
+  setTimeout(()=>{if(!call)document.getElementById('callov').classList.remove('active')},1200);
+}
+
+/* ================= CHAMADAS ELEMENT CALL (MatrixRTC) =================
+   É o mesmo tipo de chamada do Element X / Element Web atuais. O Element Call roda num iframe como
+   "widget"; esta página é o hospedeiro: envia/lê os eventos da sala, criptografa as chaves de mídia
+   (to-device) e entrega o token OpenID — exatamente o papel do Element Web.
+   Para usar um Element Call próprio: localStorage.setItem('angeledei.ecUrl','https://call.seudominio')
+   Para voltar às chamadas 1:1 antigas: localStorage.setItem('angeledei.legacyCalls','1') */
+const EC_DEFAULT='https://call.element.io';
+const RTC_MEMBER='org.matrix.msc3401.call.member';
+const RING_TYPES=['org.matrix.msc4075.rtc.notification','org.matrix.msc4075.call.notify'];
+const RTC_DECLINE='org.matrix.msc4310.rtc.decline';
+/* recursos novos (MSCs) que este hospedeiro não implementa: o Element Call usa o caminho compatível.
+   ATENÇÃO: eventos agendados (MSC4140/4157) NÃO podem ser negados: se o servidor os suporta, o Element Call
+   agenda a "saída automática" logo após entrar e, se o hospedeiro recusar, encerra com "Connection lost". */
+const EC_DENY=new Set(['org.matrix.msc4407.send.sticky_event','org.matrix.msc4407.receive.sticky_event','org.matrix.msc4533.rtc_livekit_get_token','org.matrix.msc4533.rtc_livekit_delegate_delayed_leave','town.robin.msc3846.turn_servers']);
+const MSC4140='/_matrix/client/unstable/org.matrix.msc4140';
+let delayedNewEndpoint=true;
+/* requisição autenticada ao homeserver; o erro carrega httpStatus/errcode como um MatrixError */
+async function hsReq(method,path,body,query){
+  const u=new URL(client.baseUrl.replace(/\/+$/,'')+path);
+  if(query)for(const [k,v] of Object.entries(query))u.searchParams.set(k,String(v));
+  const r=await fetch(u,{method,headers:{Authorization:'Bearer '+client.getAccessToken(),'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});
+  let j={};try{j=await r.json()}catch(_){}
+  if(!r.ok){const e=new Error(j.error||('HTTP '+r.status));e.httpStatus=r.status;e.errcode=j.errcode||'M_UNKNOWN';e.data=j;e.url=u.toString();throw e}
+  return j;
+}
+function isUnrecognized(e){return e&&(e.errcode==='M_UNRECOGNIZED'||(e.httpStatus===404&&e.errcode!=='M_NOT_FOUND'))}
+async function sendDelayed(delay,type,content,stateKey,rid){
+  const E=encodeURIComponent,txn='ad'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+  const isState=stateKey!==undefined&&stateKey!==null;
+  if(delayedNewEndpoint){
+    try{
+      const body={delay_ms:delay,content};if(isState)body.state_key=stateKey;
+      return await hsReq('PUT',`${MSC4140}/rooms/${E(rid)}/delayed_event/${E(type)}/${E(txn)}`,body);
+    }catch(e){if(!isUnrecognized(e))throw e;delayedNewEndpoint=false;log('Servidor usa o formato antigo de eventos agendados (MSC4140)')}
+  }
+  const path=isState?`/_matrix/client/v3/rooms/${E(rid)}/state/${E(type)}/${E(stateKey)}`:`/_matrix/client/v3/rooms/${E(rid)}/send/${E(type)}/${E(txn)}`;
+  return await hsReq('PUT',path,content,{'org.matrix.msc4140.delay':delay});
+}
+async function updateDelayed(delayId,action){
+  const E=encodeURIComponent;
+  try{await hsReq('POST',`${MSC4140}/delayed_events/${E(delayId)}/${action}`)}
+  catch(e){if(!isUnrecognized(e))throw e;await hsReq('POST',`${MSC4140}/delayed_events/${E(delayId)}`,{action})}
+}
+let ec=null,ecRing=null;
+function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
+/* o pacote UMD do matrix-widget-api expõe um 'require' interno; os exports ficam em '/src/index.ts' */
+function mxw(){const g=window.mxwidgets;if(!g)return null;if(g.ClientWidgetApi)return g;try{const m=g('/src/index.ts');if(m&&m.ClientWidgetApi)return m}catch(e){}return null}
+function ecBase(){return (lsGet('angeledei.ecUrl')||EC_DEFAULT).replace(/\/+$/,'')}
+function useLegacyCalls(){return lsGet('angeledei.legacyCalls')==='1'}
+function rawOf(ev){
+  const r=Object.assign({},ev.getEffectiveEvent());
+  r.type=ev.getType();r.content=ev.getContent();r.sender=ev.getSender();r.room_id=ev.getRoomId();r.event_id=ev.getId();r.origin_server_ts=ev.getTs();
+  if(ev.isState())r.state_key=ev.getStateKey();
+  return r;
+}
+(function ecStyles(){
+  const s=document.createElement('style');
+  s.textContent=`.ecov{position:fixed;inset:0;z-index:1150;background:#000;display:flex;flex-direction:column}
+.ecbar{display:flex;align-items:center;gap:8px;padding:8px 12px;padding-top:calc(8px + env(safe-area-inset-top));background:#111b21;color:#e9edef;font:15px system-ui,sans-serif}
+.ecbar .ect{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ecbar .ecx{width:auto;margin:0;padding:7px 16px;border:none;border-radius:18px;background:#ea0038;color:#fff;font:14px system-ui,sans-serif;letter-spacing:0;cursor:pointer}
+.ecov iframe{flex:1;border:0;width:100%;background:#000}
+.ecring{position:fixed;inset:0;z-index:1160;background:rgba(11,20,26,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#e9edef;font:16px system-ui,sans-serif;padding:24px;text-align:center}
+.ecring .who{font-size:26px;overflow-wrap:anywhere}
+.ecring .kind{color:#aebac1}
+.ecring .acts{display:flex;gap:56px;margin-top:40px}
+.ecring button{width:66px;height:66px;border-radius:50%;border:none;font-size:28px;cursor:pointer;margin:0;padding:0;color:#fff;letter-spacing:0}
+.ecring .no{background:#ea0038}.ecring .yes{background:#00a884}
+.ecring small{display:block;font-size:12.5px;margin-top:8px;color:#aebac1}`;
+  document.head.appendChild(s);
+})();
+
+/* servidor de mídia (LiveKit) anunciado pelo homeserver */
+async function rtcTransports(){
+  const base=client.baseUrl.replace(/\/+$/,''),headers={Authorization:'Bearer '+client.getAccessToken()};
+  try{const r=await fetch(base+'/_matrix/client/unstable/org.matrix.msc4143/rtc/transports',{headers});if(r.ok){const j=await r.json();if(j.rtc_transports&&j.rtc_transports.length){log('Transportes RTC (API):',j.rtc_transports);return j.rtc_transports}}}catch(e){}
+  const srv=myUserId.split(':').slice(1).join(':');
+  for(const u of ['https://'+srv+'/.well-known/matrix/client',base+'/.well-known/matrix/client']){
+    try{const r=await fetch(u);if(r.ok){const f=(await r.json())['org.matrix.msc4143.rtc_foci'];if(f&&f.length){log('Transportes RTC (well-known):',f);return f}}}catch(e){}
+  }
+  warn('O servidor não anuncia um servidor de mídia (org.matrix.msc4143.rtc_foci no .well-known). Sem isso o Element Call não conecta.');
+  return [];
+}
+
+function makeEcDriver(roomId){
+  const W=mxw();
+  class Driver extends W.WidgetDriver{
+    async validateCapabilities(req){
+      const okc=new Set([...req].filter(c=>!EC_DENY.has(c)));
+      log('Element Call pediu',req.size,'permissões; negadas:',[...req].filter(c=>EC_DENY.has(c)).join(', ')||'nenhuma');
+      return okc;
+    }
+    async sendEvent(type,content,stateKey=null,rid=null){
+      rid=rid||roomId;
+      const r=(stateKey!==null&&stateKey!==undefined)?await client.sendStateEvent(rid,type,content,stateKey):await client.sendEvent(rid,type,content);
+      return {roomId:rid,eventId:r.event_id};
+    }
+    async sendDelayedEvent(delay,type,content,stateKey=null,rid=null){
+      rid=rid||roomId;
+      const r=await sendDelayed(delay,type,content,stateKey,rid);
+      log('Evento agendado ('+type+', '+Math.round(delay/1000)+' s):',r.delay_id||'?');
+      return {roomId:rid,delayId:r.delay_id};
+    }
+    async cancelScheduledDelayedEvent(id){await updateDelayed(id,'cancel')}
+    async restartScheduledDelayedEvent(id){await updateDelayed(id,'restart')}
+    async sendScheduledDelayedEvent(id){await updateDelayed(id,'send')}
+    async sendToDevice(type,encrypted,contentMap){
+      if(!encrypted){
+        const m=new Map();for(const [u,ds] of Object.entries(contentMap))m.set(u,new Map(Object.entries(ds)));
+        await client.sendToDevice(type,m);return;
+      }
+      const users=Object.keys(contentMap);
+      await client.downloadKeys(users,false);
+      const groups=new Map();
+      for(const u of users){
+        const devs=client.getStoredDevicesForUser(u)||[];
+        for(const [did,content] of Object.entries(contentMap[u])){
+          const k=JSON.stringify(content);if(!groups.has(k))groups.set(k,[]);
+          for(const d of (did==='*'?devs:devs.filter(x=>x.deviceId===did)))
+            if(!(u===myUserId&&d.deviceId===myDeviceId))groups.get(k).push({userId:u,deviceInfo:d});
+        }
+      }
+      for(const [k,arr] of groups)if(arr.length)await client.encryptAndSendToDevices(arr,{type,content:JSON.parse(k)});
+    }
+    async readRoomTimeline(rid,type,msgtype,stateKey,limit,since){
+      const rm=client.getRoom(rid||roomId);if(!rm)return [];
+      const evs=rm.getLiveTimeline().getEvents(),out=[];
+      for(let i=evs.length-1;i>=0&&(!(limit>0)||out.length<limit);i--){
+        const e=evs[i];if(since&&e.getId()===since)break;
+        if(e.getType()!==type)continue;
+        if(stateKey!==undefined&&e.getStateKey()!==stateKey)continue;
+        if(msgtype&&(e.getContent()||{}).msgtype!==msgtype)continue;
+        out.push(rawOf(e));
+      }
+      return out;
+    }
+    async readRoomState(rid,type,stateKey){
+      const rm=client.getRoom(rid||roomId);if(!rm)return [];
+      const st=rm.currentState;
+      const evs=stateKey===undefined?st.getStateEvents(type):[st.getStateEvents(type,stateKey)].filter(Boolean);
+      return evs.map(rawOf);
+    }
+    async readRoomEvents(type,msgtype,limit,roomIds,since){return this.readRoomTimeline(roomId,type,msgtype,undefined,limit,since)}
+    async readStateEvents(type,stateKey,limit){const r=await this.readRoomState(roomId,type,stateKey);return limit>0?r.slice(0,limit):r}
+    askOpenID(obs){
+      client.getOpenIdToken().then(t=>obs.update({state:W.OpenIDRequestState.Allowed,token:t}))
+        .catch(e=>{err('OpenID para o Element Call:',e);obs.update({state:W.OpenIDRequestState.Blocked})});
+    }
+    async *getTurnServers(){}
+    async getRtcTransports(){return {rtc_transports:await rtcTransports()}}
+    async readEventRelations(eventId,rid,relType,evType,from,to,limit,dir){
+      const r=await client.fetchRelations(rid||roomId,eventId,relType||null,evType||null,{from,to,limit,dir:dir||'b'});
+      return {chunk:r.chunk||[],nextBatch:r.next_batch,prevBatch:r.prev_batch};
+    }
+    async downloadFile(uri){return {file:new Blob([await downloadMxc(uri)])}}
+    getKnownRooms(){return [roomId]}
+    async navigate(){throw new Error('navegação não suportada')}
+    /* devolve erros do servidor no formato Matrix: o Element Call precisa do errcode/status para decidir
+       (ex.: evento agendado "sumiu" = 404, limite de taxa = M_LIMIT_EXCEEDED) */
+    processError(e){
+      if(!e||!e.httpStatus)return undefined;
+      return {matrix_api_error:{http_status:e.httpStatus,http_headers:{},url:e.url||'',response:Object.assign({},e.data||{},{errcode:e.errcode||'M_UNKNOWN',error:e.message||''})}};
+    }
+  }
+  return new Driver();
+}
+
+/* há uma chamada do Element Call ativa nesta sala, de outra pessoa? */
+function rtcActiveOthers(rm){
+  try{
+    return rm.currentState.getStateEvents(RTC_MEMBER).filter(e=>{
+      const c=e.getContent()||{};if(e.getSender()===myUserId||!Object.keys(c).length)return false;
+      if(Array.isArray(c.memberships))return c.memberships.length>0;
+      const exp=c.expires||14400000,t0=c.created_ts||e.getTs();
+      return t0+exp>Date.now();
+    }).length>0;
+  }catch(e){return false}
+}
+
+async function startECall(video,join,rid){
+  rid=rid||room;if(!rid||!client)return;
+  if(ec){ec.ov.classList.remove('hidden');return}
+  const W=mxw();
+  if(!W){alert('Não foi possível carregar o módulo de chamadas (matrix-widget-api). Verifique a conexão e recarregue.');return}
+  if(!mediaOK())return;
+  stopRing();
+  const rm=client.getRoom(rid);
+  if(join===undefined)join=!!(rm&&rtcActiveOthers(rm));
+  const dm=rm?(rm.getJoinedMemberCount()+rm.getInvitedMemberCount())<=2:true;
+  const intent=(join?'join_existing':'start_call')+(dm?'_dm':'')+(video?'':'_voice');
+  const widgetId='angeledei-ec-'+Date.now().toString(36);
+  const p=new URLSearchParams({widgetId,parentUrl:location.href.split('#')[0],roomId:rid,userId:myUserId,deviceId:myDeviceId,baseUrl:client.baseUrl,
+    lang:'pt-BR',theme:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light',intent,confineToRoom:'true',header:'none',
+    enableE2EE:String(rm?isEnc(rm):true)});
+  const url=ecBase()+'/room#?'+p.toString();
+  const ov=document.createElement('div');ov.className='ecov';
+  ov.innerHTML='<div class="ecbar"><span class="ect"></span><button class="ecx">Encerrar</button></div>';
+  ov.querySelector('.ect').textContent=(video?'🎥 ':'📞 ')+((rm&&rm.name)||rid);
+  const ifr=document.createElement('iframe');
+  ifr.allow='camera; microphone; display-capture; autoplay; clipboard-write; fullscreen';
+  ifr.src=url;ov.appendChild(ifr);document.body.appendChild(ov);
+  let api;
+  try{
+    const widget=new W.Widget({id:widgetId,creatorUserId:myUserId,type:'m.custom',url,name:'Element Call',waitForIframeLoad:false});
+    api=new W.ClientWidgetApi(widget,ifr,makeEcDriver(rid));
+  }catch(e){err('Falha ao preparar o Element Call:',e);ov.remove();alert('Falha ao abrir a chamada: '+e.message);return}
+  ec={api,ifr,ov,roomId:rid,closing:false};
+  const handle=(name,fn)=>api.on('action:'+name,ev=>{ev.preventDefault();try{api.transport.reply(ev.detail,{})}catch(_){}if(fn)fn(ev.detail.data)});
+  handle('im.vector.hangup',()=>{ok('Element Call: chamada encerrada');closeEC(600)});
+  handle('io.element.close',()=>closeEC(0));
+  handle('io.element.join',()=>ok('Element Call: você entrou na chamada'));
+  handle('io.element.device_mute');
+  handle('set_always_on_screen');
+  api.on('ready',()=>ok('Element Call: conectado à página (permissões negociadas)'));
+  ov.querySelector('.ecx').onclick=hangupEC;
+  log('Element Call aberto:',intent,'·',ecBase());
+  setTimeout(()=>{if(ec&&ec.api===api&&!api.hasCapability('org.matrix.msc2762.timeline:'+rid)&&!api.hasCapability('m.always_on_screen'))warn('Element Call ainda não respondeu após 20 s. Verifique a conexão com '+ecBase()+' e se o app permite microfone/câmera para esse endereço.')},20000);
+}
+async function hangupEC(){
+  if(!ec)return;const e=ec;
+  if(e.closing){closeEC(0);return}
+  e.closing=true;
+  try{await Promise.race([e.api.transport.send('im.vector.hangup',{}),new Promise(r=>setTimeout(r,3000))])}catch(x){warn('Encerrar Element Call:',x.message||x)}
+  closeEC(1200);
+}
+function closeEC(delay){
+  const e=ec;if(!e)return;
+  setTimeout(()=>{
+    if(ec!==e)return;try{e.api.stop()}catch(_){}e.ov.remove();ec=null;releaseMedia();
+    /* se o Element Call fechou sem registrar a saída, a chamada fica "zumbi" para os outros: limpa aqui */
+    setTimeout(()=>cleanupOwnRtc(e.roomId),2500);
+  },delay||0);
+}
+/* remove a participação DESTE dispositivo que ficou presa no estado da sala (sem afetar outros aparelhos) */
+async function cleanupOwnRtc(rid){
+  if(!client)return;
+  const rooms=rid?[client.getRoom(rid)]:client.getRooms();
+  for(const rm of rooms){
+    if(!rm||rm.getMyMembership()!=='join'||(ec&&ec.roomId===rm.roomId))continue;
+    let evs=[];try{evs=rm.currentState.getStateEvents(RTC_MEMBER)}catch(_){}
+    for(const e of evs){
+      const c=e.getContent()||{},sk=e.getStateKey()||'';
+      if(e.getSender()!==myUserId||!Object.keys(c).length||Array.isArray(c.memberships))continue;
+      if(c.device_id?c.device_id!==myDeviceId:!sk.includes('_'+myDeviceId+'_'))continue;
+      try{await client.sendStateEvent(rm.roomId,RTC_MEMBER,{},sk);ok('Chamada presa encerrada em',rm.name||rm.roomId)}
+      catch(x){warn('Não foi possível encerrar a chamada presa:',x.message)}
+    }
+  }
+}
+
+/* repassa ao Element Call o que acontece na sala (só depois de descriptografado) */
+function ecFeed(ev){
+  if(!ec||ev.getRoomId()!==ec.roomId)return;
+  if(ev.isBeingDecrypted&&ev.isBeingDecrypted())return;
+  if(ev.getType()==='m.room.encrypted')return;
+  if(ev.isDecryptionFailure&&ev.isDecryptionFailure())return;
+  ec.api.feedEvent(rawOf(ev)).catch(()=>{});
+}
+function setupElementCall(){
+  let cleaned=false;
+  client.on('sync',s=>{if(!cleaned&&(s==='PREPARED'||s==='SYNCING')){cleaned=true;setTimeout(()=>cleanupOwnRtc(),3000)}});
+  client.on('Room.timeline',(ev,rm,toStart)=>{
+    if(toStart)return;
+    ecFeed(ev);
+    if(synced&&rm)onRingEvent(ev,rm);
+  });
+  client.on('Event.decrypted',ev=>{
+    const rm=client.getRoom(ev.getRoomId());
+    if(!rm||rm.findEventById(ev.getId())!==ev)return;
+    ecFeed(ev);
+    if(synced)onRingEvent(ev,rm);
+  });
+  client.on('RoomState.events',ev=>{
+    if(ec&&ev.getRoomId()===ec.roomId)ec.api.feedStateUpdate(rawOf(ev)).catch(()=>{});
+    if(ecRing&&ev.getType()===RTC_MEMBER&&ev.getRoomId()===ecRing.roomId&&ev.getSender()===ecRing.from&&!Object.keys(ev.getContent()||{}).length){log('Quem ligou desistiu');stopRing()}
+  });
+  client.on('toDeviceEvent',async ev=>{
+    if(!ec)return;
+    try{await client.decryptEventIfNeeded(ev)}catch(_){}
+    ec.api.feedToDevice({type:ev.getType(),sender:ev.getSender(),content:ev.getContent()},ev.isEncrypted()).catch(()=>{});
+  });
+}
+
+/* ---- chamada recebida (toque) ---- */
+function onRingEvent(ev,rm){
+  if(!RING_TYPES.includes(ev.getType())||ev.getSender()===myUserId||ec)return;
+  const c=ev.getContent()||{};
+  if((c.notification_type||c.notify_type)!=='ring')return;
+  const t0=c.sender_ts||ev.getTs(),life=c.lifetime||30000;
+  if(Date.now()>t0+life)return;
+  if(ecRing&&ecRing.eventId===ev.getId())return;
+  const intent=String(c['m.call.intent']||'');
+  const video=!/audio|voice/.test(intent);
+  const who=(ev.sender&&ev.sender.name)||ev.getSender();
+  log('📞 Chamada do Element Call recebida de',who,video?'(vídeo)':'(voz)');
+  showRing(rm,ev,who,video,t0+life);
+}
+function showRing(rm,ev,who,video,until){
+  stopRing();
+  const d=document.createElement('div');d.className='ecring';
+  d.innerHTML='<div class="kind"></div><div class="who"></div><div class="kind"></div><div class="acts"><div><button class="no">✕</button><small>Recusar</small></div><div><button class="yes">✆</button><small>Atender</small></div></div>';
+  const k=d.querySelectorAll('.kind');k[0].textContent=video?'Chamada de vídeo':'Chamada de voz';k[1].textContent=rm.name&&rm.name!==who?rm.name:'';
+  d.querySelector('.who').textContent=who;
+  document.body.appendChild(d);
+  const r=ecRing={el:d,roomId:rm.roomId,from:ev.getSender(),eventId:ev.getId()};
+  d.querySelector('.yes').onclick=()=>{stopRing();if(window.selectRoom&&room!==rm.roomId)try{selectRoom(rm)}catch(_){}startECall(video,true,rm.roomId)};
+  d.querySelector('.no').onclick=()=>{stopRing();client.sendEvent(rm.roomId,RTC_DECLINE,{'m.relates_to':{rel_type:'m.reference',event_id:ev.getId()}}).catch(e=>warn('recusar chamada:',e.message))};
+  r.timer=setTimeout(()=>{if(ecRing===r){log('Chamada não atendida');stopRing()}},Math.max(1000,until-Date.now()));
+  ringTone(r);
+}
+function ringTone(r){
+  try{
+    const AC=window.AudioContext||window.webkitAudioContext;
+    if(AC){
+      const ac=new AC(),g=ac.createGain();g.gain.value=0;g.connect(ac.destination);
+      const o=ac.createOscillator();o.frequency.value=440;o.connect(g);o.start();
+      const o2=ac.createOscillator();o2.frequency.value=480;o2.connect(g);o2.start();
+      const beat=()=>{const t=ac.currentTime;g.gain.setValueAtTime(.12,t);g.gain.setValueAtTime(0,t+1.2)};
+      beat();r.iv=setInterval(beat,3000);r.ac=ac;
+    }
+  }catch(e){}
+  if(navigator.vibrate){navigator.vibrate([700,500,700]);r.vib=setInterval(()=>navigator.vibrate([700,500,700]),3000)}
+}
+function stopRing(){
+  const r=ecRing;if(!r)return;ecRing=null;
+  clearTimeout(r.timer);clearInterval(r.iv);clearInterval(r.vib);
+  try{r.ac&&r.ac.close()}catch(_){}
+  if(navigator.vibrate)navigator.vibrate(0);
+  r.el.remove();
+}
+
+/* ================= UI ================= */
+function openSecurity(first){
+  document.getElementById('chat').style.display='none';
+  document.getElementById('security').classList.remove('hidden');
+  document.getElementById('chatbtn').textContent=first?'ENTRAR NO CHAT (sem histórico)':'VOLTAR AO CHAT';
+  const s=loadSession()||{};
+  document.getElementById('devbox').innerHTML='<b>User:</b> '+esc(myUserId||'-')+'<br><b>Device ID:</b> '+esc(myDeviceId||'-')+'<br><b>Nome:</b> '+esc(s.devName||V('devname')||'AngeleDei Web')+'<br><b>E2EE:</b> '+(cryptoOK?'ativo':'inativo');
+}
+function enterChat(){
+  document.getElementById('security').classList.add('hidden');
+  document.getElementById('chat').style.display='flex';
+  refreshStatus();
+  renderRooms();
+}
+function setCStat(t){document.getElementById('cstattxt').textContent=t}
+function toggleSide(){document.getElementById('side').classList.toggle('open');document.getElementById('sideov').classList.toggle('active')}
+function isEnc(rm){try{return !!rm.currentState.getStateEvents('m.room.encryption','')}catch(e){return false}}
+function renderRooms(){
+  if(!client)return;
+  const all=client.getRooms(),byTs=(a,b)=>(b.getLastActiveTimestamp()||0)-(a.getLastActiveTimestamp()||0);
+  const inv=all.filter(r=>r.getMyMembership()==='invite').sort(byTs);
+  const rs=all.filter(r=>r.getMyMembership()==='join').sort(byTs);
+  const c=document.getElementById('rooms');c.innerHTML='';
+  if(inv.length){
+    c.insertAdjacentHTML('beforeend','<div class="sech">CONVITES ('+inv.length+')</div>');
+    inv.forEach(rm=>{
+      const me=rm.getMember(myUserId),by=me&&me.events&&me.events.member&&me.events.member.getSender();
+      const d=document.createElement('div');d.className='room inv';
+      d.innerHTML=`<div class="room-n">✉️ ${esc(rm.name||rm.roomId)}</div><div class="room-m">convite de ${esc(by||'?')}</div><div class="row"><button class="cn">Recusar</button><button class="cf">Aceitar</button></div>`;
+      const [no,yes]=d.querySelectorAll('button');
+      yes.onclick=()=>acceptInvite(rm.roomId,yes);no.onclick=()=>declineInvite(rm.roomId,no);
+      c.appendChild(d);
+    });
+    c.insertAdjacentHTML('beforeend','<div class="sech">SALAS</div>');
+  }
+  if(!rs.length){c.insertAdjacentHTML('beforeend','<div style="padding:18px;color:var(--muted);text-align:center">Nenhuma sala</div>');return}
+  rs.forEach(rm=>{
+    const d=document.createElement('div');
+    d.className='room'+(room===rm.roomId?' active':'');
+    d.innerHTML=`<div class="room-n">${isEnc(rm)?'<span>🔒</span>':''}${esc(rm.name||rm.roomId)}</div><div class="room-m">${rm.getJoinedMemberCount()} membros${rm.getInvitedMemberCount()?' · '+rm.getInvitedMemberCount()+' convidado(s)':''}</div>`;
+    d.onclick=()=>selectRoom(rm);c.appendChild(d);
+  });
+}
+async function acceptInvite(id,b){
+  b.disabled=true;b.textContent='Entrando…';
+  try{await client.joinRoom(id);ok('Entrou na sala',id);const rm=await waitRoom(id,'join');if(rm)selectRoom(rm)}
+  catch(e){err('joinRoom:',e);alert('Não foi possível entrar: '+(e.message||e));b.disabled=false;b.textContent='Aceitar'}
+}
+async function declineInvite(id,b){
+  if(!confirm('Recusar este convite?'))return;
+  b.disabled=true;
+  try{await client.leave(id);try{await client.forget(id)}catch(_){}ok('Convite recusado',id);renderRooms()}
+  catch(e){err('leave:',e);alert('Erro: '+(e.message||e));b.disabled=false}
+}
+async function waitRoom(id,membership,ms=8000){
+  const t=Date.now();
+  while(Date.now()-t<ms){const rm=client.getRoom(id);if(rm&&(!membership||rm.getMyMembership()===membership))return rm;await new Promise(r=>setTimeout(r,250))}
+  return client.getRoom(id);
+}
+function selectRoom(rm){
+  room=rm.roomId;document.getElementById('rtitle').textContent=rm.name||rm.roomId;
+  for(const id of ['mi','sb','callA','callV','invB','recA','recV'])document.getElementById(id).disabled=false;
+  renderRooms();if(document.getElementById('side').classList.contains('open'))toggleSide();
+  const m=document.getElementById('msgs');m.innerHTML='';nodes=new WeakMap();
+  rm.getLiveTimeline().getEvents().forEach(e=>renderEvent(e,false));
+  if(!m.children.length)m.innerHTML='<div class="empty">Sem mensagens</div>';
+  m.scrollTop=m.scrollHeight;
+}
+async function sendMsg(){
+  const i=document.getElementById('mi'),txt=i.value.trim();if(!txt||!room)return;
+  const b=document.getElementById('sb');b.disabled=true;
+  try{await client.sendMessage(room,{msgtype:'m.text',body:txt});i.value=''}
+  catch(e){err('envio:',e);alert('Erro ao enviar: '+(e.message||e))}
+  finally{b.disabled=false}
+}
+/* ================= GRAVAÇÃO DE ÁUDIO/VÍDEO ================= */
+const REC_MAX=5*60*1000;
+let rec=null;
+function pickMime(video){
+  const c=video?['video/webm;codecs=vp8,opus','video/webm','video/mp4']:['audio/webm;codecs=opus','audio/ogg;codecs=opus','audio/webm','audio/mp4'];
+  return c.find(m=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(m))||'';
+}
+function mmss(ms){const s=Math.floor(ms/1000);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
+async function openRecorder(video){
+  if(!room)return;
+  if(!window.MediaRecorder){alert('Este navegador não suporta gravação.');return}
+  if(call&&call.state!=='ended'){alert('Encerre a chamada antes de gravar.');return}
+  const v=await acquireMedia(video);if(v===null)return;
+  if(video&&!v){if(!confirm('Câmera indisponível. Gravar só áudio?'))return;video=false}
+  let stream;
+  try{stream=await navigator.mediaDevices.getUserMedia({audio:mediaConf.audio,video:video?mediaConf.video:false})}
+  catch(e){err('gravação getUserMedia:',e);alert('Não foi possível abrir '+(video?'câmera/microfone':'microfone')+': '+e.message);return}
+  const mime=pickMime(video);let mr;
+  try{mr=new MediaRecorder(stream,mime?{mimeType:mime}:undefined)}
+  catch(e){stream.getTracks().forEach(t=>t.stop());alert('Falha ao iniciar gravação: '+e.message);return}
+  const r=rec={video,stream,mr,mime,chunks:[],t0:Date.now(),room};
+  const vt=video&&stream.getVideoTracks()[0];if(vt){const s=vt.getSettings();r.w=s.width;r.h=s.height}
+  mr.ondataavailable=e=>{if(e.data&&e.data.size)r.chunks.push(e.data)};
+  mr.onstop=()=>onRecStop(r);
+  mr.start(1000);
+  document.getElementById('rectitle').textContent=video?'🎥 Gravando vídeo':'🎙 Gravando áudio';
+  const pv=document.getElementById('recprev');pv.classList.toggle('hidden',!video);pv.srcObject=video?stream:null;
+  document.getElementById('recplay').innerHTML='';
+  document.getElementById('recR1').classList.remove('hidden');document.getElementById('recR2').classList.add('hidden');
+  document.getElementById('recst').textContent='';
+  const tm=document.getElementById('rectime');tm.textContent='00:00';tm.classList.add('on');
+  document.getElementById('recov').classList.add('active');
+  r.timer=setInterval(()=>{const d=Date.now()-r.t0;tm.textContent=mmss(d);if(d>=REC_MAX)stopRec()},250);
+  log('Gravação iniciada',video?'(vídeo)':'(áudio)',mr.mimeType||mime);
+}
+function stopTracks(r){clearInterval(r.timer);r.stream.getTracks().forEach(t=>t.stop());const pv=document.getElementById('recprev');pv.srcObject=null}
+function stopRec(){if(rec&&rec.mr.state!=='inactive'){rec.dur=Date.now()-rec.t0;rec.mr.stop()}}
+function onRecStop(r){
+  stopTracks(r);
+  document.getElementById('rectime').classList.remove('on');
+  if(r.cancelled||r!==rec)return;
+  const type=((r.mr.mimeType||r.mime||(r.video?'video/webm':'audio/webm')).split(';')[0]);
+  r.blob=new Blob(r.chunks,{type});r.url=URL.createObjectURL(r.blob);
+  if(!r.blob.size){document.getElementById('recst').textContent='❌ Gravação vazia';return}
+  document.getElementById('recprev').classList.add('hidden');
+  const el=document.createElement(r.video?'video':'audio');el.controls=true;el.playsInline=true;el.src=r.url;
+  document.getElementById('recplay').replaceChildren(el);
+  document.getElementById('rectitle').textContent='Revisar '+(r.video?'vídeo':'áudio')+' · '+mmss(r.dur);
+  document.getElementById('recR1').classList.add('hidden');document.getElementById('recR2').classList.remove('hidden');
+  document.getElementById('recst').textContent=fmtSize(r.blob.size);
+  ok('Gravação concluída',mmss(r.dur),fmtSize(r.blob.size),type);
+}
+function cancelRec(){
+  const r=rec;rec=null;
+  if(r){r.cancelled=true;if(r.mr.state!=='inactive')r.mr.stop();else stopTracks(r);if(r.url&&!r.sent)URL.revokeObjectURL(r.url)}
+  document.getElementById('recplay').innerHTML='';
+  document.getElementById('recov').classList.remove('active');
+}
+async function uploadMedia(blob,name,encrypt,onProg){
+  const progressHandler=p=>onProg&&p&&p.total&&onProg(p.loaded/p.total);
+  if(!encrypt){const r=await client.uploadContent(blob,{name,type:blob.type,progressHandler});return {url:r.content_uri||r}}
+  const key=await crypto.subtle.generateKey({name:'AES-CTR',length:256},true,['encrypt','decrypt']);
+  const iv=new Uint8Array(16);crypto.getRandomValues(iv.subarray(0,8));
+  const ct=await crypto.subtle.encrypt({name:'AES-CTR',counter:iv,length:64},key,await blob.arrayBuffer());
+  const jwk=await crypto.subtle.exportKey('jwk',key);
+  const sha=new Uint8Array(await crypto.subtle.digest('SHA-256',ct));
+  const r=await client.uploadContent(new Blob([ct],{type:'application/octet-stream'}),{type:'application/octet-stream',includeFilename:false,progressHandler});
+  const np=s=>s.replace(/=+$/,'');
+  return {file:{v:'v2',url:r.content_uri||r,key:{kty:'oct',key_ops:['encrypt','decrypt'],alg:'A256CTR',k:jwk.k,ext:true},iv:np(bytesb64(iv)),hashes:{sha256:np(bytesb64(sha))}}};
+}
+async function sendRec(){
+  const r=rec;if(!r||!r.blob)return;
+  const b=document.getElementById('recSend'),st=document.getElementById('recst');b.disabled=true;
+  const rm=client.getRoom(r.room),enc=rm?isEnc(rm):true;
+  const ext={'audio/webm':'webm','audio/ogg':'ogg','audio/mp4':'m4a','video/webm':'webm','video/mp4':'mp4'}[r.blob.type]||'bin';
+  const stamp=new Date().toISOString().slice(0,19).replace(/[T:]/g,'-');
+  const name=(r.video?'Video-':'Audio-')+stamp+'.'+ext;
+  try{
+    st.textContent='Enviando'+(enc?' (criptografado)':'')+'…';
+    const up=await uploadMedia(r.blob,name,enc,f=>st.textContent='Enviando… '+Math.round(f*100)+'%');
+    const info={mimetype:r.blob.type,size:r.blob.size,duration:r.dur};
+    let content;
+    if(r.video){if(r.w)info.w=r.w;if(r.h)info.h=r.h;content={msgtype:'m.video',body:name,info}}
+    else content={msgtype:'m.audio',body:name,info,'org.matrix.msc1767.audio':{duration:r.dur},'org.matrix.msc3245.voice':{}};
+    Object.assign(content,up);
+    /* mostra a própria mídia sem baixar de novo */
+    mediaCache.set((up.file?up.file.url:up.url)+'|'+(r.video?'video':'audio'),Promise.resolve(r.url));
+    await client.sendMessage(r.room,content);
+    r.sent=true;ok('Mídia enviada',name);cancelRec();
+  }catch(e){err('envio de mídia:',e);st.textContent='❌ '+(e.message||e);b.disabled=false}
+}
+
+/* ================= NOVA SALA / CONVITES ================= */
+let rmMode='new',rmKind='dm',invitees=[],searchT=null,searchSeq=0,lastRes=[];
+function myDomain(){return (myUserId||'').split(':').slice(1).join(':')}
+/* sem "@" = usuário do mesmo homeserver: "joao" → "@joao:<meu servidor>" */
+function normInvitee(s){
+  s=(s||'').trim();if(!s)return '';
+  if(s.startsWith('@'))return s.includes(':')?s:s+':'+myDomain();
+  return '@'+(s.includes(':')?s:s.toLowerCase()+':'+myDomain());
+}
+function validMxid(id){return /^@[^\s:@]+:[^\s]+$/.test(id)}
+function openNewRoom(){
+  rmMode='new';if(document.getElementById('side').classList.contains('open'))toggleSide();
+  document.getElementById('rmtitle').textContent='Nova sala';
+  document.getElementById('rmNew').classList.remove('hidden');
+  document.getElementById('rmGo').textContent='Criar';
+  document.getElementById('rmName').value='';document.getElementById('rmTopic').value='';document.getElementById('rmEnc').checked=true;
+  resetPeople();setRoomKind('dm');
+  document.getElementById('roomov').classList.add('active');
+}
+function openInvite(){
+  if(!room)return;rmMode='invite';
+  const rm=client.getRoom(room);
+  document.getElementById('rmtitle').textContent='Convidar para '+((rm&&rm.name)||room);
+  document.getElementById('rmNew').classList.add('hidden');
+  document.getElementById('rmGo').textContent='Convidar';
+  resetPeople();
+  document.getElementById('roomov').classList.add('active');
+}
+function resetPeople(){invitees=[];lastRes=[];['usrQ'].forEach(i=>document.getElementById(i).value='');['usrRes','chips','rmst'].forEach(i=>document.getElementById(i).innerHTML='');
+  document.getElementById('usrHint').textContent='Digite só o nome de usuário para alguém de '+myDomain()+', ou o ID completo (@usuario:servidor) para outro servidor.';
+  document.getElementById('rmGo').disabled=false}
+function closeRoomModal(){document.getElementById('roomov').classList.remove('active')}
+function setRoomKind(k){
+  rmKind=k;
+  document.getElementById('tDM').classList.toggle('cf',k==='dm');document.getElementById('tGrp').classList.toggle('cf',k==='group');
+  document.getElementById('grpF').classList.toggle('hidden',k!=='group');
+  if(k==='dm'&&invitees.length>1){invitees=invitees.slice(0,1);renderChips()}
+}
+function searchUsers(){
+  clearTimeout(searchT);
+  const q=document.getElementById('usrQ').value.trim(),box=document.getElementById('usrRes');
+  if(!q){box.innerHTML='';lastRes=[];return}
+  const cand=normInvitee(q),seq=++searchSeq;
+  const show=list=>{
+    if(seq!==searchSeq)return;
+    lastRes=list.filter(u=>u.id!==myUserId&&!invitees.some(i=>i.id===u.id));
+    box.innerHTML='';
+    lastRes.forEach(u=>{const d=document.createElement('div');d.className='ru';d.innerHTML=`${esc(u.name||u.id)}<small>${esc(u.id)}${u.hint?' · '+esc(u.hint):''}</small>`;d.onclick=()=>addInvitee(u.id,u.name);box.appendChild(d)});
+  };
+  const base=validMxid(cand)?[{id:cand,name:'',hint:q.startsWith('@')?'ID informado':'usuário de '+myDomain()}]:[];
+  show(base);
+  searchT=setTimeout(async()=>{
+    try{
+      const r=await client.searchUserDirectory({term:q.replace(/^@/,''),limit:10});
+      const sameHs=!q.startsWith('@'),dom=':'+myDomain();
+      const found=(r.results||[]).filter(u=>!sameHs||u.user_id.endsWith(dom)).map(u=>({id:u.user_id,name:u.display_name||''}));
+      const merged=[...found.filter(u=>u.id===cand),...base.filter(b=>!found.some(u=>u.id===b.id)),...found.filter(u=>u.id!==cand)];
+      show(merged);
+    }catch(e){warn('busca de usuários:',e.message)}
+  },300);
+}
+function addFirstResult(){if(lastRes[0])addInvitee(lastRes[0].id,lastRes[0].name);else{const id=normInvitee(document.getElementById('usrQ').value);if(validMxid(id))addInvitee(id,'')}}
+async function addInvitee(id,name){
+  const st=document.getElementById('rmst');st.className='status';
+  if(id===myUserId){st.textContent='Você não pode convidar a si mesmo';return}
+  if(invitees.some(i=>i.id===id))return;
+  if(rmMode==='invite'){const rm=client.getRoom(room),m=rm&&rm.getMember(id);if(m&&(m.membership==='join'||m.membership==='invite')){st.textContent=id+' já está '+(m.membership==='join'?'na sala':'convidado');st.className='status bad';return}}
+  st.textContent='Verificando '+id+'…';
+  try{const p=await client.getProfileInfo(id);name=name||p.displayname||'';st.textContent=''}
+  catch(e){
+    if(e.errcode==='M_NOT_FOUND'||e.httpStatus===404){st.textContent='❌ Usuário '+id+' não encontrado';st.className='status bad';return}
+    st.textContent='⚠️ Não foi possível confirmar '+id+' ('+(e.errcode||e.message)+'), adicionado mesmo assim';st.className='status bad';
+  }
+  if(rmMode==='new'&&rmKind==='dm')invitees=[];
+  invitees.push({id,name});renderChips();
+  document.getElementById('usrQ').value='';document.getElementById('usrRes').innerHTML='';lastRes=[];
+}
+function renderChips(){
+  const c=document.getElementById('chips');c.innerHTML='';
+  invitees.forEach((u,i)=>{const d=document.createElement('span');d.className='chip';d.innerHTML=`${esc(u.name?u.name+' · ':'')}${esc(u.id)}<b>×</b>`;d.querySelector('b').onclick=()=>{invitees.splice(i,1);renderChips()};c.appendChild(d)});
+}
+function findDM(userId){
+  const d=acct('m.direct')||{};
+  for(const id of d[userId]||[]){const rm=client.getRoom(id);if(rm&&rm.getMyMembership()==='join'){const m=rm.getMember(userId);if(m&&(m.membership==='join'||m.membership==='invite'))return rm}}
+  return null;
+}
+async function submitRoomModal(){
+  const st=document.getElementById('rmst'),b=document.getElementById('rmGo');st.className='status';
+  const pending=document.getElementById('usrQ').value.trim();
+  if(pending&&!invitees.length){await addInvitee(normInvitee(pending),'');if(!invitees.length)return}
+  const ids=invitees.map(u=>u.id);
+  b.disabled=true;
+  try{
+    if(rmMode==='invite'){
+      if(!ids.length)throw new Error('Adicione ao menos uma pessoa');
+      const fails=[];
+      for(const id of ids){st.textContent='Convidando '+id+'…';try{await client.invite(room,id);ok('Convidado',id)}catch(e){fails.push(id+': '+(e.errcode||e.message))}}
+      if(fails.length)throw new Error('Falhou: '+fails.join(' | '));
+      st.textContent='✅ Convite(s) enviado(s)';st.className='status ok';renderRooms();setTimeout(closeRoomModal,900);return;
+    }
+    const enc=[{type:'m.room.encryption',state_key:'',content:{algorithm:'m.megolm.v1.aes-sha2'}}];
+    let opts;
+    if(rmKind==='dm'){
+      if(ids.length!==1)throw new Error('Escolha uma pessoa para a conversa direta');
+      const ex=findDM(ids[0]);
+      if(ex&&confirm('Já existe uma conversa com '+ids[0]+'. Abrir a existente?')){closeRoomModal();selectRoom(ex);return}
+      opts={preset:'trusted_private_chat',is_direct:true,invite:ids,visibility:'private',initial_state:enc};
+    }else{
+      const name=V('rmName');if(!name)throw new Error('Informe o nome da sala');
+      opts={name,preset:'private_chat',invite:ids,visibility:'private',initial_state:document.getElementById('rmEnc').checked?enc:[]};
+      const topic=V('rmTopic');if(topic)opts.topic=topic;
+    }
+    st.textContent='Criando sala…';
+    const r=await client.createRoom(opts);
+    ok('Sala criada',r.room_id,ids);
+    if(rmKind==='dm'){
+      try{const d=Object.assign({},acct('m.direct')||{});d[ids[0]]=[...new Set([...(d[ids[0]]||[]),r.room_id])];await client.setAccountData('m.direct',d)}
+      catch(e){warn('m.direct:',e.message)}
+    }
+    st.textContent='✅ Sala criada';st.className='status ok';
+    const rm=await waitRoom(r.room_id,'join');
+    closeRoomModal();if(rm)selectRoom(rm);
+  }catch(e){err('sala/convite:',e);st.textContent='❌ '+(e.message||e);st.className='status bad';b.disabled=false}
+}
+
+async function doLogout(){
+  if(!confirm('Sair? Este dispositivo será removido e as chaves locais apagadas.'))return;
+  try{if(call)call.hangup('user_hangup',false)}catch(e){}
+  try{if(ec)await hangupEC()}catch(e){}
+  try{await client.logout(true)}catch(e){warn('logout:',e.message);try{client.stopClient()}catch(_){}}
+  clearSession();await deleteCryptoDB();location.reload();
+}
+document.addEventListener('gesturestart',e=>e.preventDefault());
+log('Página carregada. Olm:',!!window.Olm,'SDK:',typeof matrixcs!=='undefined');
+(function resume(){
+  const s=loadSession();if(!s||!s.token)return;
+  document.getElementById('hs').value=s.hs;document.getElementById('uid').value=s.userId;document.getElementById('devname').value=s.devName||'AngeleDei Web';
+  const st=document.getElementById('lstatus');st.textContent='Retomando sessão '+s.deviceId+'...';
+  startSession(s,st,false).catch(e=>{
+    err('Erro ao retomar sessão:',e);
+    /* só descarta a sessão se o servidor recusou o token; falha de rede/CDN não deve criar um dispositivo novo */
+    const auth=e&&(e.errcode==='M_UNKNOWN_TOKEN'||e.httpStatus===401);
+    st.textContent='Erro: '+(e.message||e)+(auth?' — faça login novamente.':' — recarregue a página para tentar de novo.');
+    if(auth)clearSession();
+  });
+})();
+</script>
+</body>
+</html>
