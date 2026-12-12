@@ -1,0 +1,2413 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b1014" media="(prefers-color-scheme: dark)">
+<title>AngeleDei · Chat</title>
+<script src="https://cdn.jsdelivr.net/npm/@matrix-org/olm@3.2.15/olm.js"></script>
+<script src="https://unpkg.com/matrix-js-sdk@28.0.0/dist/browser-matrix.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/matrix-widget-api@1.20.0/dist/api.min.js"></script>
+<style>
+:root{--teal:#008069;--green:#00a884;--unread:#25d366;--app:#eae6df;--panel:#fff;--ph:#f0f2f5;--bd:#e9edef;--tx:#111b21;--mu:#667781;--chat:#efeae2;--out:#d9fdd3;--in:#fff;--tick:#53bdeb;--hov:#f5f6f6;--act:#f0f2f5;--pill:#fff;--enc:#ffeecd;--enct:#54656f;--inp:#fff;--err:#ea0038;--hd:#008069;--hdt:#fff;--chip:#d9fdd3;--chipt:#008069;--warnbg:#fff6d6;--warnt:#5b4a00;--link:#027eb5;--sh:0 1px .5px rgba(11,20,26,.13)}
+@media (prefers-color-scheme:dark){:root{--app:#0c1317;--panel:#111b21;--ph:#202c33;--bd:#222d34;--tx:#e9edef;--mu:#8696a0;--chat:#0b141a;--out:#005c4b;--in:#202c33;--hov:#202c33;--act:#2a3942;--pill:#182229;--enc:#182229;--enct:#ffd279;--inp:#2a3942;--hd:#202c33;--hdt:#aebac1;--chip:#0a332c;--chipt:#00a884;--warnbg:#2b2614;--warnt:#ffd279;--link:#53bdeb}}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;max-width:100%;overflow:hidden}
+body{font-family:"Segoe UI","Helvetica Neue",Helvetica,Arial,sans-serif;background:var(--app);color:var(--tx);height:100dvh;font-size:14.5px;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+.hidden{display:none!important}
+button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+input,textarea{font:inherit;color:var(--tx)}
+svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+::-webkit-scrollbar{width:6px}::-webkit-scrollbar-thumb{background:rgba(134,150,160,.35);border-radius:3px}
+
+/* ---------- telas de login / segurança ---------- */
+.screen{height:100dvh;overflow-y:auto;display:flex;flex-direction:column;align-items:center;padding:0 16px 32px;background:linear-gradient(var(--hd) 0 222px,var(--app) 222px)}
+.brand{color:#fff;display:flex;align-items:center;gap:12px;font-weight:600;font-size:14px;letter-spacing:.6px;width:100%;max-width:1000px;padding:26px 4px 0;height:120px}
+.brand svg{width:36px;height:36px}
+.box{background:var(--panel);border-radius:6px;box-shadow:0 17px 50px rgba(11,20,26,.19);width:100%;max-width:480px;padding:36px 34px;flex:none}
+.box h1{font-weight:300;font-size:27px;margin-bottom:6px}
+.sub{color:var(--mu);font-size:14px;line-height:1.5;margin-bottom:12px}
+label{display:block;color:var(--green);font-size:13px;margin:18px 0 2px;font-weight:500}
+.box input,.box textarea,.modal input{width:100%;padding:9px 2px;border:none;border-bottom:2px solid var(--bd);background:transparent;font-size:15.5px;outline:none;border-radius:0}
+.box textarea{resize:vertical;min-height:62px;font-size:14px}
+.box input:focus,.box textarea:focus,.modal input:focus{border-bottom-color:var(--green)}
+.btn{display:block;width:100%;margin-top:18px;padding:11px 18px;border-radius:24px;background:var(--green);color:#fff;font-weight:500;font-size:14.5px;transition:filter .15s}
+.btn:hover{filter:brightness(.94)}
+.btn.ghost,.btn.cn{background:transparent;color:var(--green);border:1px solid var(--bd)}
+.btn.cf{background:var(--green);color:#fff;border-color:transparent}
+.btn.red{background:var(--err);color:#fff;border-color:transparent}
+.status{margin-top:12px;font-size:13.5px;color:var(--mu);text-align:center;min-height:16px;overflow-wrap:anywhere;line-height:1.5}
+.ok{color:var(--green)!important}.bad{color:#d48a00!important}
+.help{background:var(--ph);border-radius:8px;padding:12px;margin-top:14px;font-size:13px;color:var(--mu);line-height:1.6}
+.help b{color:var(--tx)}
+.kv{background:var(--ph);border-radius:8px;padding:12px;font-size:13.5px;line-height:1.8;overflow-wrap:anywhere}
+.kv b{color:var(--green);font-weight:500}
+hr{border:none;border-top:1px solid var(--bd);margin:24px 0 18px}
+.sect{color:var(--tx);font-size:16px;margin-bottom:4px}
+
+/* ---------- app ---------- */
+#chat{display:none;height:100dvh;width:100%;margin:0 auto;max-width:1600px;background:var(--panel);overflow:hidden}
+@media (min-width:1441px){body{padding:19px 0}#chat{height:calc(100dvh - 38px);box-shadow:0 6px 18px rgba(11,20,26,.05)}}
+.list{width:30%;min-width:340px;max-width:500px;border-right:1px solid var(--bd);display:flex;flex-direction:column;background:var(--panel);min-height:0}
+.pane{flex:1;min-width:0;display:flex;flex-direction:column;background:var(--ph);position:relative;min-height:0}
+.lh,.ch{height:59px;flex:none;background:var(--ph);display:flex;align-items:center;gap:8px;padding:0 12px 0 16px}
+.icb{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--mu);position:relative;flex:none}
+.icb:hover:not(:disabled){background:rgba(134,150,160,.15)}
+.sp{flex:1}
+.av{width:40px;height:40px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:500;font-size:15px;background-size:cover;background-position:center;user-select:none;overflow:hidden}
+.av.lg{width:49px;height:49px;font-size:18px}
+.dd{position:relative}
+.menu{display:none;position:absolute;right:0;top:44px;background:var(--panel);color:var(--tx);box-shadow:0 2px 5px rgba(11,20,26,.26),0 2px 10px rgba(11,20,26,.16);border-radius:3px;padding:9px 0;min-width:230px;z-index:60}
+.menu.open{display:block}
+.menu.up{top:auto;bottom:50px;left:0;right:auto}
+.menu button{display:flex;width:100%;text-align:left;padding:12px 24px;font-size:14.5px;gap:10px;align-items:center;white-space:nowrap}
+.menu button:hover{background:var(--hov)}
+.dot{position:absolute;top:7px;right:7px;width:9px;height:9px;border-radius:50%;background:var(--unread);display:none}
+.dot.new{display:block}
+.badge{background:var(--ph);color:var(--mu);border-radius:10px;padding:1px 7px;font-size:11.5px;margin-left:auto}
+.cstat{display:flex;align-items:center;gap:14px;padding:14px 16px;background:var(--warnbg);color:var(--warnt);font-size:13.5px;line-height:1.4;cursor:pointer;flex:none}
+.cstat:not(.warn){display:none}
+.cstat svg{width:22px;height:22px}
+.srch{padding:7px 12px 4px;flex:none}
+.sbox{background:var(--ph);border-radius:8px;display:flex;align-items:center;gap:14px;padding:0 14px;height:36px;color:var(--mu)}
+.sbox svg{width:17px;height:17px}
+.sbox input{flex:1;min-width:0;border:none;background:none;outline:none;font-size:14.5px}
+.filters{display:flex;gap:8px;padding:6px 12px 8px;flex:none}
+.filters button{padding:6px 13px;border-radius:16px;background:var(--ph);color:var(--mu);font-size:14px}
+.filters button.on{background:var(--chip);color:var(--chipt)}
+.rooms{flex:1;overflow-y:auto;min-height:0}
+.room{display:flex;align-items:center;gap:13px;padding-left:13px;cursor:pointer;min-height:72px}
+.room:hover{background:var(--hov)}.room.active{background:var(--act)}
+.rb{flex:1;min-width:0;align-self:stretch;display:flex;flex-direction:column;justify-content:center;border-bottom:1px solid var(--bd);padding:10px 15px 10px 0}
+.r1,.r2{display:flex;align-items:center;gap:6px;min-width:0}
+.rn{flex:1;min-width:0;font-size:16.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rt{font-size:12px;color:var(--mu);flex:none}
+.room.unr .rt{color:var(--unread)}
+.rp{flex:1;min-width:0;font-size:14px;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px;display:flex;align-items:center;gap:3px}
+.rp span{overflow:hidden;text-overflow:ellipsis}
+.ub{background:var(--unread);color:#fff;border-radius:11px;min-width:20px;height:20px;font-size:12px;font-weight:600;padding:0 6px;display:flex;align-items:center;justify-content:center;flex:none}
+@media (prefers-color-scheme:dark){.ub{color:#111b21}}
+.room.inv{cursor:default;background:var(--warnbg)}
+.invb{display:flex;gap:8px;margin-top:8px}
+.invb .btn{margin:0;padding:6px 14px;width:auto;font-size:13px}
+.nores{padding:40px 24px;text-align:center;color:var(--mu);line-height:1.6}
+
+/* ---------- boas-vindas (desktop sem conversa) ---------- */
+.welcome{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:28px;color:var(--mu);border-bottom:6px solid var(--green);line-height:1.6}
+.welcome .ill{width:120px;height:120px;color:var(--green);opacity:.85;stroke-width:1}
+.welcome h1{font-weight:300;font-size:32px;color:var(--tx);margin:22px 0 10px}
+.welcome .e2e{margin-top:auto;font-size:13.5px;display:flex;align-items:center;gap:6px;padding-top:30px}
+.welcome .e2e svg{width:14px;height:14px}
+
+/* ---------- conversa ---------- */
+.conv{display:flex;flex-direction:column;height:100%;min-height:0}
+.ch{border-left:1px solid var(--bd);gap:6px}
+.ct{flex:1;min-width:0;padding-left:8px;cursor:default}
+.ch h2{font-size:16px;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.csub{font-size:13px;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:16px}
+.csub.typ{color:var(--green)}
+.msgs{flex:1;overflow-y:auto;overflow-x:hidden;padding:12px 5.5% 8px;background-color:var(--chat);min-height:0;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140' fill='none' stroke='%23000' stroke-opacity='.055' stroke-width='1.4'%3E%3Ccircle cx='22' cy='24' r='7'/%3E%3Cpath d='M88 16l7 7m0-7l-7 7M14 96q9-9 18 0t18 0M118 70l-6 10h12z'/%3E%3Crect x='62' y='62' width='14' height='14' rx='4'/%3E%3Ccircle cx='104' cy='118' r='3.5'/%3E%3Cpath d='M58 120c0-6 8-6 8 0s8 6 8 0'/%3E%3C/svg%3E")}
+@media (prefers-color-scheme:dark){.msgs{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140' fill='none' stroke='%23fff' stroke-opacity='.035' stroke-width='1.4'%3E%3Ccircle cx='22' cy='24' r='7'/%3E%3Cpath d='M88 16l7 7m0-7l-7 7M14 96q9-9 18 0t18 0M118 70l-6 10h12z'/%3E%3Crect x='62' y='62' width='14' height='14' rx='4'/%3E%3Ccircle cx='104' cy='118' r='3.5'/%3E%3Cpath d='M58 120c0-6 8-6 8 0s8 6 8 0'/%3E%3C/svg%3E")}}
+.m{display:flex;margin-bottom:2px;padding:0 9px}
+.m.out{justify-content:flex-end}
+.m.first{margin-top:10px}
+.bub{position:relative;max-width:65%;min-width:0;background:var(--in);border-radius:7.5px;padding:6px 7px 8px 9px;box-shadow:var(--sh);font-size:14.2px;line-height:19px;overflow-wrap:anywhere}
+.m.out .bub{background:var(--out)}
+.m.first.in .bub{border-top-left-radius:0}
+.m.first.out .bub{border-top-right-radius:0}
+.m.first .bub::before{content:'';position:absolute;top:0;width:8px;height:13px}
+.m.first.in .bub::before{left:-8px;background:var(--in);clip-path:polygon(0 0,100% 0,100% 100%)}
+.m.first.out .bub::before{right:-8px;background:var(--out);clip-path:polygon(0 0,100% 0,0 100%)}
+.m:not(.first) .snd{display:none}
+.snd{font-size:12.8px;font-weight:500;margin-bottom:2px;line-height:22px}
+.txt{white-space:pre-wrap}
+.txt.big{font-size:38px;line-height:1.25}
+.txt a{color:var(--link)}
+.meta{float:right;margin:6px 0 -6px 12px;font-size:11px;color:var(--mu);display:inline-flex;align-items:center;gap:3px;position:relative;top:3px;white-space:nowrap;line-height:15px}
+.tk{display:inline-flex;color:var(--mu)}
+.tk svg{width:16px;height:11px;stroke-width:1.5}
+.tk.clock svg{width:13px;height:13px}
+.tk.read{color:var(--tick)}
+.tk.err{color:var(--err)}
+.rp .tk{margin-right:2px}
+.del{color:var(--mu);font-style:italic}
+.m.fail .bub{opacity:.9}
+.media{min-width:0}
+.m.md .bub{padding:3px 3px 6px;max-width:min(65%,360px)}
+.m.md .meta{margin-right:5px}
+.m.md .txt{padding:5px 4px 0 6px}
+.media img,.media video{display:block;max-width:100%;max-height:340px;border-radius:6px;cursor:pointer;background:rgba(0,0,0,.08)}
+.media video{cursor:default}
+.media audio{display:block;width:280px;max-width:100%;margin:4px 2px}
+.media a{color:var(--link);cursor:pointer;text-decoration:none}
+.media a:hover{text-decoration:underline}
+.mload{color:var(--mu);font-size:13px;font-style:italic;display:block;padding:16px 20px}
+.m.stk .bub{background:transparent;box-shadow:none}.m.stk .bub::before{display:none}
+.doc{display:flex;gap:10px;align-items:center;background:rgba(134,150,160,.14);padding:10px 12px;border-radius:6px;margin-bottom:2px}
+.doc .mload{padding:0}
+.m.note{justify-content:center;margin:8px 0}
+.pill,.day span{background:var(--pill);color:var(--mu);font-size:12.5px;padding:5px 12px 6px;border-radius:7.5px;box-shadow:var(--sh);text-align:center;max-width:85%;line-height:1.4}
+.day{display:flex;justify-content:center;margin:12px 0 6px;position:sticky;top:0;z-index:2}
+.day span{text-transform:uppercase}
+.encn{background:var(--enc);color:var(--enct);font-size:12.5px;padding:6px 12px;border-radius:7.5px;margin:4px auto 10px;max-width:560px;text-align:center;line-height:1.45;box-shadow:var(--sh)}
+.empty{margin:30px auto}
+.older{text-align:center;color:var(--mu);font-size:12.5px;padding:6px}
+.comp{display:flex;align-items:flex-end;gap:4px;padding:5px 10px;background:var(--ph);flex:none;padding-bottom:calc(5px + env(safe-area-inset-bottom))}
+.comp .icb{margin-bottom:5px}
+#mi{flex:1;min-width:0;resize:none;border:none;outline:none;background:var(--inp);border-radius:8px;padding:11px 12px;font-size:15px;max-height:130px;line-height:20px;margin:5px 4px;height:42px}
+.snd-b{color:var(--mu)}
+.snd-b.send{color:var(--green)}
+.emo{background:var(--ph);border-top:1px solid var(--bd);padding:8px 12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(42px,1fr));max-height:210px;overflow-y:auto;flex:none}
+.emo button{font-size:25px;height:44px;border-radius:6px}
+.emo button:hover{background:var(--hov)}
+.upl{background:var(--ph);padding:8px 18px;font-size:13px;color:var(--mu);border-top:1px solid var(--bd);flex:none;overflow-wrap:anywhere}
+.drop{position:absolute;inset:0;background:rgba(0,168,132,.15);border:3px dashed var(--green);display:none;align-items:center;justify-content:center;font-size:20px;color:var(--green);z-index:40;pointer-events:none}
+.drop.on{display:flex}
+
+/* ---------- celular: uma tela por vez ---------- */
+@media (max-width:899px){
+  .list{width:100%;min-width:0;max-width:none;border:none}
+  .pane{display:none}
+  #chat.open .list{display:none}
+  #chat.open .pane{display:flex}
+  .lh,.ch{background:var(--hd);color:var(--hdt);padding:0 6px 0 12px}
+  .lh .icb,.ch .icb{color:var(--hdt)}
+  .ch{border:none;padding-left:2px}
+  .ch .csub{color:var(--hdt);opacity:.85}
+  .ch .csub.typ{opacity:1}
+  .lh .brandt{display:block}
+  .msgs{padding:8px 0}
+  .bub{max-width:86%}
+  .m.md .bub{max-width:min(86%,330px)}
+  #mi{font-size:16px}
+  .welcome{display:none}
+  .box{padding:28px 22px}
+}
+@media (min-width:900px){.back{display:none!important}}
+.brandt{display:none;font-size:20px;font-weight:500;color:#fff;letter-spacing:.2px}
+@media (prefers-color-scheme:dark){.brandt{color:var(--tx)}}
+
+/* ---------- modais ---------- */
+.ov{display:none;position:fixed;inset:0;background:rgba(11,20,26,.6);z-index:1100;align-items:center;justify-content:center;padding:16px}
+.ov.active{display:flex}
+.modal{background:var(--panel);border-radius:8px;padding:22px 24px;width:100%;max-width:420px;box-shadow:0 17px 50px rgba(11,20,26,.35);text-align:center}
+.modal h3{font-size:19px;font-weight:400;margin-bottom:12px}
+.modal p{font-size:14px;line-height:1.5;margin-bottom:14px;color:var(--mu)}
+.row{display:flex;gap:10px}.row .btn{flex:1}
+.eg{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+.ei{background:var(--ph);border-radius:8px;padding:8px 2px}
+.ei .c{font-size:28px;display:block}
+.ei .n{font-size:10.5px;color:var(--mu)}
+.callm{background:#0b141a;color:#e9edef;border-radius:10px;width:100%;max-width:720px;height:86dvh;display:flex;flex-direction:column;padding:14px}
+.callh{display:flex;justify-content:space-between;gap:8px;font-size:16px;margin-bottom:10px;overflow-wrap:anywhere}
+.callh span:last-child{color:#8696a0;font-size:13.5px}
+.vids{position:relative;flex:1;background:#000;border-radius:8px;overflow:hidden;min-height:180px}
+#rvid{width:100%;height:100%;object-fit:contain}
+#lvid{position:absolute;right:10px;bottom:10px;width:28%;max-width:150px;border:2px solid #00a884;border-radius:8px;background:#111}
+.callbtns{display:flex;gap:10px;margin-top:12px}.callbtns .btn{flex:1;margin:0;padding:12px 4px}
+.callbtns .btn.ghost{color:#e9edef;border-color:#3b4a54}
+.recm video{width:100%;max-height:45dvh;background:#000;border-radius:8px;margin-bottom:8px}
+.recm audio{width:100%;margin-bottom:8px}
+.rectime{font-size:30px;color:var(--green);margin:6px 0 4px;font-weight:300}
+.rectime.on::before{content:'● ';color:var(--err);animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.2}}
+.formm{text-align:left;max-height:92dvh;overflow-y:auto}
+.formm h3{text-align:center}
+.tabs .btn{margin-top:0;padding:9px;background:transparent;color:var(--mu);border:1px solid var(--bd)}
+.tabs .btn.cf{background:var(--chip);color:var(--chipt);border-color:transparent}
+.chk{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--tx);font-weight:400}
+.chk input{width:auto!important;accent-color:var(--green)}
+.hint{text-align:left;margin:6px 0 0;font-size:12.5px}
+.res{max-height:200px;overflow-y:auto}
+.ru{padding:10px 12px;border-radius:6px;margin-top:4px;cursor:pointer;overflow-wrap:anywhere}
+.ru:hover{background:var(--hov)}
+.ru small{display:block;color:var(--mu);font-size:12px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{background:var(--chip);color:var(--chipt);border-radius:16px;padding:5px 12px;font-size:13px;overflow-wrap:anywhere;max-width:100%}
+.chip b{cursor:pointer;margin-left:8px}
+.logm{background:var(--panel);border-radius:8px;width:100%;max-width:680px;height:80dvh;display:flex;flex-direction:column;overflow:hidden}
+.logh{padding:14px 16px;background:var(--ph);display:flex;justify-content:space-between;align-items:center;font-size:16px}
+.logc{flex:1;overflow-y:auto;padding:10px 14px;font-family:Consolas,"Courier New",monospace;font-size:11.5px;line-height:1.55}
+.le{margin-bottom:6px;overflow-wrap:anywhere;white-space:pre-wrap}
+.le.warn{color:#d48a00}.le.error{color:var(--err)}.le.success{color:var(--green)}
+.logf{padding:10px;border-top:1px solid var(--bd);display:flex;flex-wrap:wrap;gap:8px}
+.logf .btn{flex:1 1 40%;margin:0;padding:9px;font-size:13px}
+#imgov img{max-width:100%;max-height:92dvh;border-radius:4px}
+
+/* ---------- lista no estilo do app Android (modo celular) ---------- */
+:root{--lbg:#fff;--srch:#f0f2f5;--chipbd:#d1d7db;--chipon:#d9fdd3;--chiptx:#15603e;--grn:#1daa61;--fab:#1daa61;--fabi:#fff;--ttl:#1daa61;--navbd:#e9edef;--navon:#d9fdd3}
+@media (prefers-color-scheme:dark){:root{--lbg:#0b1014;--srch:#23282c;--chipbd:#2e3539;--chipon:#103529;--chiptx:#d9fdd3;--grn:#21c063;--fab:#21c063;--fabi:#0b1014;--ttl:#fff;--navbd:#1d2326;--navon:#103529}}
+.fc:not(:empty){margin-left:6px;font-size:12.5px;opacity:.85}
+.fabn,.bnav{display:none}
+.room .cb{flex:none;width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--tx)}
+.room .cb svg{width:22px;height:22px}
+.cdir{margin-right:4px;font-weight:700}.cdir.ok{color:var(--grn)}.cdir.miss{color:#f15c6d}
+.room.miss .rn{color:#f15c6d}
+@media (max-width:899px){
+  .list{background:var(--lbg);position:relative}
+  .lh{background:var(--lbg)!important;color:var(--tx)!important;height:64px;padding:0 6px 0 20px;gap:2px}
+  .lh .icb{color:var(--tx)!important}
+  .lh #meav,.lh .newc{display:none}
+  .lh .brandt{display:block;color:var(--ttl);font-size:26px;font-weight:600;letter-spacing:-.2px}
+  .srch{padding:4px 16px 6px}
+  .sbox{background:var(--srch);height:48px;border-radius:24px;padding:0 18px;gap:14px}
+  .sbox svg{width:22px;height:22px}
+  .sbox input{font-size:16.5px}
+  .sbox input::placeholder{color:var(--mu)}
+  .filters{padding:8px 16px 10px;gap:8px;overflow-x:auto;scrollbar-width:none}
+  .filters::-webkit-scrollbar{display:none}
+  .filters button{background:transparent;border:1px solid var(--chipbd);border-radius:18px;padding:6px 15px;font-size:15px;color:var(--mu);white-space:nowrap;flex:none}
+  .filters button.on{background:var(--chipon);color:var(--chiptx);border-color:var(--chipon);font-weight:500}
+  .rooms{padding-bottom:160px}
+  .room{gap:14px;padding:0 16px;min-height:76px}
+  .room:hover,.room.active{background:transparent}.room:active{background:var(--hov)}
+  .room.inv{background:var(--warnbg)}
+  .room .av.lg{width:52px;height:52px;font-size:19px}
+  .rb{border-bottom:none;padding:10px 0}
+  .rn{font-size:17px;font-weight:500}
+  .rt{font-size:12.5px}
+  .room.unr .rt{color:var(--grn);font-weight:500}
+  .rp{font-size:15px;margin-top:4px}
+  .ub{background:var(--grn);color:var(--fabi);min-width:22px;height:22px;border-radius:11px}
+  .cstat{margin:0 16px 6px;border-radius:12px}
+  .fabn{display:flex;position:absolute;right:16px;bottom:calc(96px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:17px;background:var(--fab);color:var(--fabi);align-items:center;justify-content:center;box-shadow:0 3px 8px rgba(0,0,0,.3);z-index:5}
+  .fabn svg{width:26px;height:26px;color:var(--fabi)}
+  .bnav{display:flex;position:absolute;left:0;right:0;bottom:0;background:var(--lbg);border-top:1px solid var(--navbd);padding:10px 0 calc(10px + env(safe-area-inset-bottom));z-index:5}
+  .bnav button{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:5px;font-size:13.5px;color:var(--tx)}
+  .bnav button.on{font-weight:600}
+  .bnav .bi{position:relative;width:64px;height:32px;border-radius:16px;display:flex;align-items:center;justify-content:center}
+  .bnav button.on .bi{background:var(--navon)}
+  .bnav .bi svg{width:24px;height:24px}
+  .bb:not(:empty){position:absolute;top:-3px;right:8px;background:var(--grn);color:var(--fabi);font-size:11px;font-weight:700;border-radius:10px;min-width:20px;height:20px;padding:0 5px;display:flex;align-items:center;justify-content:center;border:2px solid var(--lbg)}
+  .list.calls .filters{display:none}
+  .ch{background:var(--lbg)!important;color:var(--tx)!important;border-bottom:1px solid var(--navbd)}
+  .ch .icb{color:var(--tx)!important}
+  .ch .csub{color:var(--mu)!important;opacity:1!important}
+  .ch .csub.typ{color:var(--grn)!important}
+  .comp{background:var(--lbg)}
+  #mi{background:var(--srch);border-radius:24px;padding:11px 16px}
+}
+
+/* ---------- respostas ---------- */
+.m{position:relative}
+.qt{background:rgba(11,20,26,.06);border-left:4px solid var(--grn);border-radius:6px;padding:4px 8px 5px;margin:1px 0 5px;cursor:pointer;min-width:0;overflow:hidden}
+.m.out .qt{background:rgba(11,20,26,.07)}
+@media (prefers-color-scheme:dark){.qt,.m.out .qt{background:rgba(0,0,0,.22)}}
+.qn{font-size:12.8px;font-weight:500;line-height:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qx{font-size:13.3px;line-height:18px;color:var(--mu);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.rbtn{position:absolute;top:3px;right:3px;width:26px;height:26px;border-radius:50%;display:none;align-items:center;justify-content:center;background:inherit;color:var(--mu);font-size:15px;z-index:2;box-shadow:-6px 0 8px -2px var(--in)}
+.m.out .rbtn{box-shadow:-6px 0 8px -2px var(--out)}
+.m:hover .rbtn{display:flex}
+@media (hover:none){.rbtn{display:none!important}}
+.m.swp::before{content:'↩';position:absolute;left:14px;top:50%;transform:translateY(-50%);width:30px;height:30px;border-radius:50%;background:var(--pill);color:var(--mu);display:flex;align-items:center;justify-content:center;box-shadow:var(--sh)}
+.m.flash .bub{animation:qflash 1.8s}
+@keyframes qflash{0%,45%{box-shadow:0 0 0 3px var(--grn)}}
+.rbar{display:flex;align-items:center;gap:6px;background:var(--ph);padding:8px 10px 0 16px;flex:none}
+.rbar .qt{flex:1;margin:0;background:var(--panel);cursor:default}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%) translateY(20px);background:#323739;color:#fff;padding:10px 16px;border-radius:8px;font-size:14px;opacity:0;pointer-events:none;transition:.25s;z-index:1300;max-width:90%;text-align:center}
+.toast.on{opacity:1;transform:translateX(-50%)}
+/* ---------- minimapa ---------- */
+.map{display:block;position:relative;width:260px;max-width:100%;height:150px;overflow:hidden;border-radius:6px;background:#aad3df;margin:3px 0 2px}
+.map img{position:absolute;width:256px;height:256px;max-width:none;max-height:none;border-radius:0;cursor:pointer;background:none}
+.map .pin{position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-24px 0 0 -11px;background:#ea0038;border:2px solid #fff;border-radius:50% 50% 50% 0;transform:rotate(-45deg);box-shadow:0 2px 5px rgba(0,0,0,.45)}
+.map .osmc{position:absolute;right:0;bottom:0;background:rgba(255,255,255,.8);color:#333;font-size:10px;padding:1px 5px;border-top-left-radius:4px}
+.m.mapt .bub{max-width:min(65%,290px)}
+.m.md.mapt .txt{padding:4px 6px 0}
+@media (max-width:899px){.rbar{background:var(--lbg)}.rbar .qt{background:var(--srch)}.m.mapt .bub{max-width:min(86%,290px)}}
+
+/* ---------- enviar localização ---------- */
+.locmap{display:flex;justify-content:center;min-height:150px;align-items:center;background:var(--ph);border-radius:8px;overflow:hidden}
+.locmap .map{margin:0;width:100%;max-width:100%}
+.locmap .spin{width:34px;height:34px;border:3px solid var(--bd);border-top-color:var(--green);border-radius:50%;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.locm #locdesc{margin-top:6px}
+</style>
+</head>
+<body>
+
+<!-- ÍCONES (desenhados para este app) -->
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5 21 21"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><path d="M21 16.4v2.9a2 2 0 0 1-2.2 2A19.6 19.6 0 0 1 2.7 5.2 2 2 0 0 1 4.7 3h2.9a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.6a2 2 0 0 1-.5 2.1L8.6 10.6a16 16 0 0 0 4.8 4.8l1.2-1.2a2 2 0 0 1 2.1-.5c.8.3 1.7.6 2.6.7a2 2 0 0 1 1.7 2z"/></symbol>
+  <symbol id="i-video" viewBox="0 0 24 24"><rect x="2" y="6" width="14" height="12" rx="2.5"/><path d="m16 10.5 6-4v11l-6-4z"/></symbol>
+  <symbol id="i-dots" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.7" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-smile" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M8 14.5s1.5 2.2 4 2.2 4-2.2 4-2.2"/><circle cx="9" cy="9.5" r=".9" fill="currentColor"/><circle cx="15" cy="9.5" r=".9" fill="currentColor"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5v4"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M3.4 20.4 21 12 3.4 3.6 3.4 10.2 15 12 3.4 13.8z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M20.5 11.5a8.5 8.5 0 0 1-12.4 7.6L3.5 20.5l1.4-4.4A8.5 8.5 0 1 1 20.5 11.5z"/><path d="M12 8v7M8.5 11.5h7"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7.5a4 4 0 0 1 8 0V11"/></symbol>
+  <symbol id="i-bubble" viewBox="0 0 24 24"><path d="M20.5 11.5a8.5 8.5 0 0 1-12.4 7.6L3.5 20.5l1.4-4.4A8.5 8.5 0 1 1 20.5 11.5z"/><path d="M8.5 10.5h7M8.5 13.5h4.5"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20v-1a5.5 5.5 0 0 1 5.5-5.5h2A5.5 5.5 0 0 1 15.5 19v1"/><circle cx="17" cy="9" r="2.6"/><path d="M17.5 14a4.5 4.5 0 0 1 4 4.5V20"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+  <symbol id="i-msgplus" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v9a2.5 2.5 0 0 1-2.5 2.5H9l-5 4z" fill="currentColor" stroke="none"/><path d="M12 7v6M9 10h6" stroke="var(--fab)" stroke-width="2"/></symbol>
+</svg>
+
+<!-- LOGIN -->
+<div id="login" class="screen">
+  <div class="brand"><svg><use href="#i-bubble"/></svg>ANGELEDEI CHAT</div>
+  <div class="box">
+    <h1>Entrar</h1>
+    <div class="sub">Use sua conta Matrix para conversar com criptografia de ponta a ponta.</div>
+    <label>Servidor</label>
+    <input id="hs" value="https://chat.angeledei.com.br">
+    <label>Usuário</label>
+    <input id="uid" placeholder="usuario  ou  @usuario:servidor" autocapitalize="off" autocomplete="username">
+    <label>Senha</label>
+    <input id="pwd" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()">
+    <label>Nome deste dispositivo</label>
+    <input id="devname" value="AngeleDei Web">
+    <button class="btn" onclick="doLogin()">Conectar</button>
+    <div id="lstatus" class="status"></div>
+  </div>
+</div>
+
+<!-- SEGURANÇA -->
+<div id="security" class="screen hidden">
+  <div class="brand"><svg><use href="#i-lock"/></svg>CHAVES E VERIFICAÇÃO</div>
+  <div class="box">
+    <h1>Segurança</h1>
+    <div class="sub">Restaure suas chaves para ler o histórico criptografado, ou verifique este dispositivo com outro já conectado.</div>
+    <div class="kv" id="devbox"></div>
+
+    <hr>
+    <div class="sect">Restaurar chaves</div>
+    <label>Chave de recuperação</label>
+    <textarea id="rkey" placeholder="EsTc xxxx xxxx ..." autocapitalize="off" spellcheck="false"></textarea>
+    <label>ou frase de segurança</label>
+    <input id="rpass" type="password">
+    <button class="btn" onclick="doRestore()">Restaurar</button>
+    <div id="rstatus" class="status"></div>
+    <div class="help">
+      <b>Chave de recuperação</b> = chave do cofre (Secret Storage).<br>
+      <b>Frase de segurança</b> = senha que você criou no Element.<br>
+      O app tenta os dois caminhos automaticamente.
+    </div>
+
+    <hr>
+    <div class="sect">Verificar dispositivo</div>
+    <button class="btn ghost" onclick="requestVerification()">Pedir verificação ao meu Element</button>
+    <button class="btn ghost" onclick="scanPending()">Verificar pedidos pendentes</button>
+    <div id="vstatus" class="status"></div>
+
+    <hr>
+    <button class="btn" onclick="enterChat()" id="chatbtn">Entrar no chat</button>
+  </div>
+</div>
+
+<!-- CHAT -->
+<div id="chat">
+  <aside class="list" id="side">
+    <header class="lh">
+      <div class="av" id="meav"></div>
+      <span class="brandt">AngeleDei</span>
+      <div class="sp"></div>
+      <button class="icb newc" onclick="openNewRoom()" title="Nova conversa"><svg><use href="#i-chat"/></svg></button>
+      <div class="dd">
+        <button class="icb" onclick="toggleMenu('m1',event)" title="Menu"><svg><use href="#i-dots"/></svg><span id="fab" class="dot"></span></button>
+        <div class="menu" id="m1">
+          <button onclick="openNewRoom()">Nova conversa</button>
+          <button onclick="openNewRoom();setRoomKind('group')">Novo grupo</button>
+          <button onclick="openSecurity()">Chaves e verificação</button>
+          <button onclick="testMedia()">Testar microfone e câmera</button>
+          <button onclick="toggleLogs()">Logs <span id="lcount" class="badge">0</span></button>
+          <button onclick="doLogout()">Sair</button>
+        </div>
+      </div>
+    </header>
+    <div class="cstat" id="cstat" onclick="openSecurity()"><svg><use href="#i-lock"/></svg><span id="cstattxt">…</span></div>
+    <div class="srch"><div class="sbox"><svg><use href="#i-search"/></svg><input id="rq" placeholder="Pesquisar" oninput="renderRooms()" autocomplete="off"></div></div>
+    <div class="filters">
+      <button class="on" data-f="all" onclick="setFilter(this,'all')">Todas</button>
+      <button data-f="unread" onclick="setFilter(this,'unread')">Não lidas<span class="fc" id="fcUn"></span></button>
+      <button data-f="dm" onclick="setFilter(this,'dm')">Conversas</button>
+      <button data-f="group" onclick="setFilter(this,'group')">Grupos<span class="fc" id="fcGr"></span></button>
+    </div>
+    <div class="rooms" id="rooms"></div>
+    <button class="fabn" onclick="openNewRoom()" title="Nova conversa"><svg><use href="#i-msgplus"/></svg></button>
+    <nav class="bnav">
+      <button class="on" data-t="chats" onclick="setTab('chats')"><span class="bi"><svg><use href="#i-bubble"/></svg><b class="bb" id="bbChats"></b></span>Conversas</button>
+      <button data-t="groups" onclick="setTab('groups')"><span class="bi"><svg><use href="#i-users"/></svg></span>Grupos</button>
+      <button data-t="calls" onclick="setTab('calls')"><span class="bi"><svg><use href="#i-phone"/></svg></span>Ligações</button>
+      <button data-t="settings" onclick="setTab('settings')"><span class="bi"><svg><use href="#i-gear"/></svg></span>Ajustes</button>
+    </nav>
+  </aside>
+
+  <main class="pane">
+    <div class="welcome" id="welcome">
+      <svg class="ill"><use href="#i-bubble"/></svg>
+      <h1>AngeleDei Web</h1>
+      <div>Envie e receba mensagens, áudios, vídeos e faça chamadas.<br>Escolha uma conversa à esquerda ou comece uma nova.</div>
+      <div class="e2e"><svg><use href="#i-lock"/></svg>Protegido com criptografia de ponta a ponta</div>
+    </div>
+
+    <section class="conv hidden" id="conv">
+      <header class="ch">
+        <button class="icb back" onclick="closeChat()" title="Voltar"><svg><use href="#i-back"/></svg></button>
+        <div class="av" id="rav"></div>
+        <div class="ct"><h2 id="rtitle"></h2><div class="csub" id="rsub"></div></div>
+        <button class="icb" id="callV" onclick="startCall(true)" title="Chamada de vídeo"><svg><use href="#i-video"/></svg></button>
+        <button class="icb" id="callA" onclick="startCall(false)" title="Chamada de voz"><svg><use href="#i-phone"/></svg></button>
+        <div class="dd">
+          <button class="icb" onclick="toggleMenu('m2',event)" title="Mais opções"><svg><use href="#i-dots"/></svg></button>
+          <div class="menu" id="m2">
+            <button id="invB" onclick="openInvite()">Convidar pessoas</button>
+            <button onclick="closeChat()">Fechar conversa</button>
+          </div>
+        </div>
+      </header>
+      <div class="msgs" id="msgs" onscroll="onMsgsScroll()"></div>
+      <div class="upl hidden" id="upl"></div>
+      <div class="rbar hidden" id="rbar"></div>
+      <div class="emo hidden" id="emo"></div>
+      <footer class="comp">
+        <button class="icb" onclick="toggleEmoji()" title="Emojis"><svg><use href="#i-smile"/></svg></button>
+        <div class="dd">
+          <button class="icb" onclick="toggleMenu('m3',event)" title="Anexar"><svg><use href="#i-plus"/></svg></button>
+          <div class="menu up" id="m3">
+            <button onclick="pickFile('image/*,video/*')">🖼️ Fotos e vídeos</button>
+            <button onclick="pickFile('')">📄 Documento</button>
+            <button onclick="openLocation()">📍 Localização</button>
+            <button id="recV" onclick="openRecorder(true)">🎥 Gravar vídeo</button>
+            <button id="recA" onclick="openRecorder(false)">🎙️ Gravar áudio</button>
+          </div>
+        </div>
+        <textarea id="mi" rows="1" placeholder="Digite uma mensagem" oninput="onType()" onkeydown="miKey(event)" onpaste="onPaste(event)"></textarea>
+        <button class="icb snd-b" id="sb" onclick="sendOrRec()" title="Gravar áudio"><svg><use id="sbi" href="#i-mic"/></svg></button>
+      </footer>
+      <input type="file" id="fileIn" class="hidden" multiple onchange="onFiles(this)">
+      <div class="drop" id="drop">Solte para enviar</div>
+    </section>
+  </main>
+</div>
+
+<!-- EMOJIS DA VERIFICAÇÃO -->
+<div class="ov" id="vov">
+  <div class="modal">
+    <h3>Verificação</h3>
+    <p>Os emojis abaixo são <b>idênticos</b> aos do outro dispositivo?</p>
+    <div class="eg" id="eg"></div>
+    <div id="dec" class="sub"></div>
+    <div class="row">
+      <button class="btn cn" onclick="sasMismatch()">Diferentes</button>
+      <button class="btn cf" onclick="sasConfirm()">Iguais</button>
+    </div>
+  </div>
+</div>
+
+<!-- CHAMADA -->
+<div class="ov" id="callov">
+  <div class="callm">
+    <div class="callh"><span id="calltitle">Chamada</span><span id="callstate"></span></div>
+    <div class="vids">
+      <video id="rvid" autoplay playsinline></video>
+      <video id="lvid" autoplay playsinline muted></video>
+    </div>
+    <div class="callbtns" id="cIn">
+      <button class="btn red" onclick="rejectCall()">Recusar</button>
+      <button class="btn ghost" onclick="answerCall(false)">Atender (voz)</button>
+      <button class="btn" onclick="answerCall(true)">Atender (vídeo)</button>
+    </div>
+    <div class="callbtns hidden" id="cAct">
+      <button class="btn ghost" id="bMic" onclick="toggleMic()">🎤 Mudo</button>
+      <button class="btn ghost" id="bCam" onclick="toggleCam()">📷 Câmera</button>
+      <button class="btn red" onclick="hangupCall()">Desligar</button>
+    </div>
+  </div>
+</div>
+
+<!-- GRAVADOR -->
+<div class="ov" id="recov">
+  <div class="modal recm">
+    <h3 id="rectitle">Gravar</h3>
+    <video id="recprev" autoplay playsinline muted class="hidden"></video>
+    <div id="recplay"></div>
+    <div class="rectime" id="rectime">00:00</div>
+    <div class="row" id="recR1">
+      <button class="btn cn" onclick="cancelRec()">Cancelar</button>
+      <button class="btn cf" onclick="stopRec()">⏹ Parar</button>
+    </div>
+    <div class="row hidden" id="recR2">
+      <button class="btn cn" onclick="cancelRec()">Descartar</button>
+      <button class="btn cf" id="recSend" onclick="sendRec()">➤ Enviar</button>
+    </div>
+    <div class="status" id="recst"></div>
+  </div>
+</div>
+
+<!-- NOVA CONVERSA / CONVIDAR -->
+<div class="ov" id="roomov">
+  <div class="modal formm">
+    <h3 id="rmtitle">Nova conversa</h3>
+    <div id="rmNew">
+      <div class="row tabs">
+        <button class="btn cf" id="tDM" onclick="setRoomKind('dm')">Conversa</button>
+        <button class="btn" id="tGrp" onclick="setRoomKind('group')">Grupo</button>
+      </div>
+      <div id="grpF" class="hidden">
+        <label>Nome do grupo</label><input id="rmName" placeholder="Ex.: Família">
+        <label>Descrição (opcional)</label><input id="rmTopic">
+        <label class="chk"><input type="checkbox" id="rmEnc" checked> Criptografia de ponta a ponta</label>
+      </div>
+    </div>
+    <label>Pessoas</label>
+    <input id="usrQ" placeholder="usuario  ou  @usuario:outro.servidor" autocapitalize="off" autocomplete="off" spellcheck="false" oninput="searchUsers()" onkeydown="if(event.key==='Enter'){event.preventDefault();addFirstResult()}">
+    <div class="sub hint" id="usrHint"></div>
+    <div class="res" id="usrRes"></div>
+    <div class="chips" id="chips"></div>
+    <div class="row">
+      <button class="btn cn" onclick="closeRoomModal()">Cancelar</button>
+      <button class="btn cf" id="rmGo" onclick="submitRoomModal()">Criar</button>
+    </div>
+    <div class="status" id="rmst"></div>
+  </div>
+</div>
+
+<!-- ENVIAR LOCALIZAÇÃO -->
+<div class="ov" id="locov">
+  <div class="modal locm">
+    <h3>Enviar localização</h3>
+    <div id="locmap" class="locmap"></div>
+    <div class="status" id="locst"></div>
+    <input id="locdesc" placeholder="Descrição (opcional), ex.: Portão 2" maxlength="120">
+    <div class="row">
+      <button class="btn cn" onclick="closeLocation()">Cancelar</button>
+      <button class="btn cf" id="locgo" onclick="sendLocation()" disabled>Enviar</button>
+    </div>
+    <button class="btn ghost hidden" id="locretry" onclick="locate()">Tentar de novo</button>
+  </div>
+</div>
+
+<!-- VISUALIZADOR DE IMAGEM -->
+<div class="ov" id="imgov" onclick="this.classList.remove('active')"><img id="imgfull" alt=""></div>
+
+<!-- LOGS -->
+<div class="ov" id="lov">
+  <div class="logm">
+    <div class="logh"><span>Logs</span><button class="icb" onclick="toggleLogs()" title="Fechar">✕</button></div>
+    <div class="logc" id="logc"></div>
+    <div class="logf">
+      <button class="btn ghost" onclick="logs=[];renderLogs()">Limpar</button>
+      <button class="btn ghost" onclick="copyLogs()">Copiar</button>
+      <button class="btn ghost" onclick="diag()">Diagnóstico</button>
+      <button class="btn ghost" onclick="testMedia()">Testar mic/câm</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ================= LOGS ================= */
+let logs=[],logOpen=false;
+const _l=console.log,_w=console.warn,_e=console.error;
+function fmt(a){return a.map(x=>{if(x instanceof Error)return x.name+': '+x.message;if(typeof x==='object'){try{return JSON.stringify(x)}catch(e){return String(x)}}return String(x)}).join(' ')}
+function push(t,m){logs.push({t,m,ts:new Date().toLocaleTimeString()});if(logs.length>400)logs.shift();document.getElementById('lcount').textContent=logs.length;if(logOpen)renderLogs();else document.getElementById('fab').classList.add('new')}
+function log(...a){push('info',fmt(a));_l.apply(console,a)}
+function ok(...a){push('success',fmt(a));_l.apply(console,a)}
+function warn(...a){push('warn',fmt(a));_w.apply(console,a)}
+function err(...a){push('error',fmt(a));_e.apply(console,a)}
+console.log=(...a)=>{const m=fmt(a);if(!m.startsWith('[PostmessageTransport]'))push('info',m)};console.warn=(...a)=>push('warn',fmt(a));console.error=(...a)=>push('error',fmt(a));
+function renderLogs(){const c=document.getElementById('logc');c.innerHTML=logs.map(l=>`<div class="le ${l.t}">[${l.ts}] ${esc(l.m)}</div>`).join('');c.scrollTop=c.scrollHeight}
+function toggleLogs(){logOpen=!logOpen;document.getElementById('lov').classList.toggle('active',logOpen);if(logOpen){document.getElementById('fab').classList.remove('new');renderLogs()}}
+function copyLogs(){const t=logs.map(l=>`[${l.ts}][${l.t}] ${l.m}`).join('\n');const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');alert('Logs copiados')}catch(e){alert('Copie manualmente')}ta.remove()}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+
+/* ================= ESTADO ================= */
+const SESSION_KEY='angeledei.session',CRYPTO_DB='angeledei-crypto';
+/* VerificationPhase do SDK v28: 1 Unsent, 2 Requested, 3 Ready, 4 Started, 5 Cancelled, 6 Done */
+const PH={UNSENT:1,REQUESTED:2,READY:3,STARTED:4,CANCELLED:5,DONE:6};
+const PH_NAME={1:'não enviado',2:'aguardando aceite',3:'pronto',4:'em andamento',5:'cancelado',6:'concluído'};
+let client=null,myUserId=null,myDeviceId=null,cryptoOK=false,room=null,synced=false;
+let ssssKey=null,ssssKeyId=null,activeRequest=null,verifier=null,sasCB=null,starting=false;
+let call=null,nodes=new WeakMap();
+const mediaCache=new Map();
+
+/* callbacks do Secret Storage: é isto que evita "getSecretStorageKey returned falsey" */
+const cryptoCallbacks={
+  getSecretStorageKey:async({keys},name)=>{
+    const ids=Object.keys(keys||{});
+    log('getSecretStorageKey →',ids,'ssssKey?',!!ssssKey);
+    if(!ssssKey)return null;
+    const id=(ssssKeyId&&keys[ssssKeyId])?ssssKeyId:ids[0];
+    return [id,ssssKey];
+  },
+  cacheSecretStorageKey:(id,info,key)=>{ssssKeyId=id;ssssKey=key}
+};
+
+/* ================= HELPERS CRYPTO ================= */
+const B58='123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+function b58dec(str){let n=0n;for(const ch of str){const i=B58.indexOf(ch);if(i<0)throw new Error('Caractere inválido na chave: "'+ch+'"');n=n*58n+BigInt(i)}
+let h=n.toString(16);if(h.length%2)h='0'+h;const out=[];for(let i=0;i<h.length;i+=2)out.push(parseInt(h.substr(i,2),16));
+for(const ch of str){if(ch==='1')out.unshift(0);else break}return new Uint8Array(out)}
+function decodeRecovery(key){
+  const clean=key.replace(/\s+/g,'');
+  if(typeof matrixcs.decodeRecoveryKey==='function'){try{return matrixcs.decodeRecoveryKey(clean)}catch(e){warn('decodeRecoveryKey do SDK falhou:',e.message)}}
+  const b=b58dec(clean);
+  if(b.length!==35)throw new Error('Chave com tamanho inválido ('+b.length+' bytes, esperado 35)');
+  if(b[0]!==0x8b||b[1]!==0x01)throw new Error('Prefixo da chave inválido — isto não é uma Recovery Key');
+  let p=0;for(let i=0;i<34;i++)p^=b[i];
+  if(p!==b[34])throw new Error('Dígito verificador não confere (chave digitada/copiada errado)');
+  return b.slice(2,34);
+}
+function b64bytes(s){const t=s.replace(/-/g,'+').replace(/_/g,'/');const pad=t+'='.repeat((4-t.length%4)%4);const bin=atob(pad);const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u}
+function bytesb64(u){let s='';for(let i=0;i<u.length;i++)s+=String.fromCharCode(u[i]);return btoa(s)}
+async function derivePass(pass,info){
+  const p=info&&info.passphrase;if(!p)throw new Error('Este cofre não usa senha (passphrase)');
+  if(typeof matrixcs.keyFromPassphrase==='function'){const r=await matrixcs.keyFromPassphrase(pass,p);return r.key||r}
+  if(!window.crypto||!crypto.subtle)throw new Error('PBKDF2 indisponível (abra a página em HTTPS)');
+  const enc=new TextEncoder();
+  const km=await crypto.subtle.importKey('raw',enc.encode(pass),'PBKDF2',false,['deriveBits']);
+  const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt:enc.encode(p.salt),iterations:p.iterations,hash:'SHA-512'},km,p.bits||256);
+  return new Uint8Array(bits);
+}
+function acct(type){try{const e=client.getAccountData(type);return e?e.getContent():null}catch(e){return null}}
+async function defaultKeyId(){
+  try{if(typeof client.getDefaultSecretStorageKeyId==='function'){const k=await client.getDefaultSecretStorageKeyId();if(k)return k}}catch(e){}
+  const d=acct('m.secret_storage.default_key');return d&&d.key?d.key:null;
+}
+async function getSecretSafe(name){
+  if(typeof client.getSecret==='function')return await client.getSecret(name);
+  const ss=client.secretStorage||(client._crypto&&client._crypto._secretStorage);
+  if(ss&&ss.get)return await ss.get(name);
+  throw new Error('API getSecret indisponível neste build');
+}
+
+/* ================= SESSÃO PERSISTENTE ================= */
+/* Sem isto, cada recarga criava um dispositivo novo (não verificado) e perdia as chaves. */
+function loadSession(){try{return JSON.parse(localStorage.getItem(SESSION_KEY))}catch(e){return null}}
+function saveSession(s){try{localStorage.setItem(SESSION_KEY,JSON.stringify(s))}catch(e){warn('Não foi possível salvar a sessão:',e.message)}}
+function clearSession(){try{localStorage.removeItem(SESSION_KEY)}catch(e){}}
+function deleteCryptoDB(){return new Promise(res=>{try{const r=indexedDB.deleteDatabase(CRYPTO_DB);r.onsuccess=r.onerror=r.onblocked=()=>res()}catch(e){res()}})}
+function makeCryptoStore(){
+  try{if(window.indexedDB&&matrixcs.IndexedDBCryptoStore)return new matrixcs.IndexedDBCryptoStore(window.indexedDB,CRYPTO_DB)}
+  catch(e){warn('IndexedDB indisponível, chaves só em memória:',e.message)}
+  return undefined;
+}
+
+/* ================= LOGIN ================= */
+async function doLogin(){
+  const hs=V('hs').replace(/\/+$/,''),uid=normUser(V('uid'),hs),pwd=document.getElementById('pwd').value,dn=V('devname')||'AngeleDei Web';
+  const st=document.getElementById('lstatus');
+  if(!hs||!uid||!pwd){st.textContent='Preencha todos os campos';return}
+  st.textContent='Conectando...';
+  try{
+    const tmp=matrixcs.createClient({baseUrl:hs});
+    const r=await tmp.login('m.login.password',{
+      identifier:{type:'m.id.user',user:uid},password:pwd,
+      initial_device_display_name:dn
+    });
+    ok('Login OK',r.user_id,r.device_id);
+    await deleteCryptoDB();
+    const s={hs,userId:r.user_id,deviceId:r.device_id,token:r.access_token,devName:dn};
+    saveSession(s);
+    await startSession(s,st,true);
+  }catch(e){err('Erro login:',e);st.textContent='Erro: '+(e.message||e)}
+}
+function V(id){return document.getElementById(id).value.trim()}
+/* "magno" + https://matrix.org → "@magno:matrix.org"; "magno:srv" → "@magno:srv" */
+function normUser(u,hs){
+  if(!u||u.startsWith('@'))return u;
+  if(u.includes(':'))return '@'+u;
+  let host='';try{host=new URL(hs).host}catch(e){}
+  return host?'@'+u+':'+host:u;
+}
+
+async function startSession(s,st,fresh){
+  myUserId=s.userId;myDeviceId=s.deviceId;
+  st.textContent='Inicializando criptografia...';
+  client=matrixcs.createClient({
+    baseUrl:s.hs,accessToken:s.token,userId:s.userId,deviceId:s.deviceId,
+    cryptoCallbacks,cryptoStore:makeCryptoStore(),
+    verificationMethods:['m.sas.v1'],
+    fallbackICEServerAllowed:true
+  });
+  client.on('Session.logged_out',()=>{warn('Sessão encerrada pelo servidor');clearSession();deleteCryptoDB().then(()=>location.reload())});
+  if(fresh){try{await client.setDeviceDetails(myDeviceId,{display_name:s.devName});ok('Nome do dispositivo definido:',s.devName)}catch(e){warn('setDeviceDetails falhou:',e.message)}}
+
+  cryptoOK=false;
+  if(window.Olm){
+    try{
+      await window.Olm.init();
+      await client.initCrypto();
+      cryptoOK=true;ok('Olm + initCrypto OK');
+      client.setGlobalErrorOnUnknownDevices(false);
+    }catch(e){warn('initCrypto falhou:',e.message,'— se persistir, saia e entre de novo.')}
+  }else warn('Olm não carregou');
+
+  setupVerification();
+  setupCalls();
+  client.on('Room',()=>{if(synced)renderRooms()});
+  client.on('Room.myMembership',(rm,m,prev)=>{if(!synced)return;renderRooms();if(m==='invite'&&prev!=='invite'){log('✉️ Convite recebido:',rm.name||rm.roomId);document.getElementById('fab').classList.add('new')}});
+  client.on('Room.name',rm=>{if(synced)renderRooms();if(rm&&rm.roomId===room)$('rtitle').textContent=rm.name||rm.roomId});
+  client.on('Room.timeline',(ev,rm,toStart)=>{
+    if(toStart||!rm)return;
+    if(room&&rm.roomId===room){renderEvent(ev,ev.getSender()===myUserId);markRead(rm)}
+    if(synced)renderRooms();
+  });
+  client.on('Event.decrypted',ev=>{if(room&&ev.getRoomId()===room&&nodes.has(ev))renderEvent(ev,false);if(synced)renderRooms()});
+  client.on('Room.localEchoUpdated',(ev,rm)=>{if(room&&rm&&rm.roomId===room)renderEvent(ev,false);renderRooms()});
+  client.on('Room.receipt',(ev,rm)=>{if(room&&rm&&rm.roomId===room)updateTicks(rm);if(synced)renderRooms()});
+  client.on('RoomMember.typing',(ev,mem)=>{if(room&&mem&&mem.roomId===room)updateSubtitle()});
+  client.on('User.presence',()=>{if(room)updateSubtitle()});
+  client.on('sync',(state,prev,data)=>{
+    if(state==='PREPARED'||state==='SYNCING'){if(!synced)ok('Sincronizado');synced=true;renderRooms()}
+    if(state==='ERROR')warn('Erro de sincronização:',data&&data.error&&data.error.message);
+  });
+  st.textContent='Sincronizando...';
+  await client.startClient({initialSyncLimit:50});
+  document.getElementById('login').classList.add('hidden');
+  if(fresh)openSecurity(true);else enterChat();
+  diag();
+}
+
+/* ================= DIAGNÓSTICO ================= */
+async function diag(){
+  log('--- DIAGNÓSTICO ---');
+  log('Olm:',!!window.Olm,'| cryptoOK:',cryptoOK,'| device:',myDeviceId);
+  log('WebRTC:',typeof matrixcs.supportsMatrixCall==='function'?matrixcs.supportsMatrixCall():!!window.RTCPeerConnection,'| HTTPS/contexto seguro:',window.isSecureContext,'| WebCrypto:',!!(window.crypto&&crypto.subtle));
+  await mediaDiag();
+  if(!client)return;
+  try{log('defaultKeyId:',await defaultKeyId())}catch(e){}
+  try{
+    const c=client.getCrypto&&client.getCrypto();
+    if(c){
+      log('Cross-signing pronto:',await c.isCrossSigningReady());
+      const v=await c.getDeviceVerificationStatus(myUserId,myDeviceId);
+      log('Este dispositivo verificado (cross-signing):',!!(v&&v.crossSigningVerified));
+    }
+  }catch(e){warn('diag crypto:',e.message)}
+}
+async function refreshStatus(){
+  if(!cryptoOK){setCStat('⚠️ E2EE inativo');document.getElementById('cstat').classList.add('warn');return}
+  let ver=false;
+  try{const v=await client.getCrypto().getDeviceVerificationStatus(myUserId,myDeviceId);ver=!!(v&&v.crossSigningVerified)}catch(e){}
+  document.getElementById('cstat').classList.toggle('warn',!ver);
+  setCStat(ver?'✅ Verificado · '+myDeviceId:'🔒 E2EE ativo · '+myDeviceId+' · não verificado — toque para verificar');
+}
+
+/* ================= RESTAURAÇÃO ================= */
+async function doRestore(){
+  const rk=V('rkey'),rp=document.getElementById('rpass').value;
+  const st=document.getElementById('rstatus');st.className='status';
+  if(!cryptoOK){st.textContent='Criptografia não inicializada';st.className='status bad';return}
+  if(!rk&&!rp){st.textContent='Informe a recovery key ou a senha';st.className='status bad';return}
+  st.textContent='Consultando backup...';
+  let bi=null;
+  try{
+    bi=await client.getKeyBackupVersion();
+    log('backupInfo:',bi);
+    if(!bi||!bi.version)throw new Error('Nenhum backup de chaves no servidor. Ative no Element primeiro.');
+    const tries=[];
+
+    /* A) chave/senha usada DIRETAMENTE no backup */
+    if(rk){
+      try{st.textContent='Tentando chave → backup direto...';
+        const r=await client.restoreKeyBackupWithRecoveryKey(rk.replace(/\s+/g,''),undefined,undefined,bi);
+        return done(r,'recovery key direta');
+      }catch(e){tries.push('chave→backup: '+(e.errcode||e.message))}
+    }
+    if(rp&&typeof client.restoreKeyBackupWithPassword==='function'){
+      try{st.textContent='Tentando senha → backup direto...';
+        const r=await client.restoreKeyBackupWithPassword(rp,undefined,undefined,bi);
+        return done(r,'senha direta');
+      }catch(e){tries.push('senha→backup: '+(e.errcode||e.message))}
+    }
+
+    /* B) abrir o COFRE (Secret Storage) e pegar m.megolm_backup.v1 */
+    st.textContent='Abrindo cofre (Secret Storage)...';
+    ssssKeyId=await defaultKeyId();
+    log('defaultKeyId:',ssssKeyId);
+    if(!ssssKeyId)throw new Error('Cofre de segredos não encontrado nesta conta.');
+    const info=acct('m.secret_storage.key.'+ssssKeyId);
+    log('key info:',info);
+    if(rk){ssssKey=decodeRecovery(rk);ok('Recovery key decodificada (32 bytes)')}
+    else{ssssKey=await derivePass(rp,info);ok('Chave derivada da senha')}
+
+    let secret=null;
+    try{secret=await getSecretSafe('m.megolm_backup.v1')}
+    catch(e){tries.push('getSecret: '+(e.errcode||e.message));throw new Error('Não foi possível abrir o cofre. Chave/senha incorreta, ou o cofre usa outro método. Detalhes: '+tries.join(' | '))}
+    if(!secret)throw new Error('Cofre aberto, mas não contém a chave do backup (m.megolm_backup.v1).');
+    ok('Segredo do backup obtido do cofre');
+
+    if(typeof client.restoreKeyBackupWithSecretStorage==='function'){
+      try{const r=await client.restoreKeyBackupWithSecretStorage(bi);return done(r,'secret storage')}
+      catch(e){tries.push('restoreWithSecretStorage: '+(e.errcode||e.message))}
+    }
+    if(typeof client.restoreKeyBackup==='function'){
+      const priv=b64bytes(secret);
+      const r=await client.restoreKeyBackup(priv,undefined,undefined,bi);
+      return done(r,'chave do cofre manual');
+    }
+    throw new Error('Nenhum método de restauração disponível. Tentativas: '+tries.join(' | '));
+  }catch(e){
+    err('Erro no restore:',e);
+    let m=e.errcode==='RESTORE_BACKUP_ERROR_BAD_KEY'?'A chave não corresponde a ESTE backup (tente a Security Phrase, ou o backup foi recriado no Element).':(e.message||String(e));
+    st.textContent='❌ '+m;st.className='status bad';
+  }
+  function done(r,how){
+    ok('Backup restaurado via '+how,r);
+    st.textContent='✅ '+(r&&r.imported!=null?r.imported+' chaves importadas de '+r.total:'Chaves restauradas')+' ('+how+')';
+    st.className='status ok';
+    try{client.checkKeyBackup&&client.checkKeyBackup()}catch(e){}
+    if(room){const rm=client.getRoom(room);if(rm)selectRoom(rm)}
+    return true;
+  }
+}
+
+/* ================= VERIFICAÇÃO ================= */
+function setupVerification(){
+  const h=req=>onRequest(req);
+  /* o SDK v28 emite os DOIS eventos para o mesmo pedido; onRequest ignora duplicados */
+  client.on('crypto.verification.request',h);
+  client.on('crypto.verificationRequestReceived',h);
+  ok('Listeners de verificação registrados');
+}
+function vstat(t){document.getElementById('vstatus').textContent=t}
+function finished(r){return r.phase===PH.DONE||r.phase===PH.CANCELLED}
+function onRequest(req){
+  if(!req||req===activeRequest)return;
+  if(activeRequest&&!finished(activeRequest)&&activeRequest.phase===PH.STARTED){
+    warn('Já existe uma verificação em andamento; novo pedido ignorado');return;
+  }
+  activeRequest=req;verifier=null;sasCB=null;starting=false;
+  log('🔔 Pedido de verificação',{from:req.otherUserId,dev:req.otherDeviceId,phase:req.phase,methods:req.methods,mine:req.initiatedByMe});
+  if(req.on)req.on('change',()=>onChange(req));
+  onChange(req);
+}
+async function onChange(req){
+  if(req!==activeRequest)return;
+  const ph=req.phase;
+  log('verificação: fase',ph,PH_NAME[ph]||'',{verifier:!!req.verifier,methods:req.methods});
+  vstat('Verificação com '+req.otherUserId+(req.otherDeviceId?' ('+req.otherDeviceId+')':'')+': '+(PH_NAME[ph]||ph));
+  if(req.verifier)attach(req.verifier);
+
+  if(ph===PH.REQUESTED&&!req.initiatedByMe&&!req._accepting){
+    req._accepting=true;
+    if(!req.isSelfVerification&&!confirm('Aceitar pedido de verificação de '+req.otherUserId+'?')){try{await req.cancel()}catch(e){}return}
+    try{await req.accept();ok('Pedido aceito (ready enviado)')}catch(e){err('accept falhou:',e);req._accepting=false}
+  }else if(ph===PH.READY&&!req.verifier&&!starting){
+    starting=true;
+    /* dá chance ao outro lado iniciar; se não iniciar, nós iniciamos o SAS (emojis) */
+    setTimeout(()=>{
+      if(req!==activeRequest||req.verifier||req.phase!==PH.READY)return;
+      try{
+        const v=req.beginKeyVerification('m.sas.v1');
+        log('SAS iniciado por nós');attach(v);
+      }catch(e){err('Falha ao iniciar SAS:',e);starting=false}
+    },1200);
+  }else if(ph===PH.DONE){
+    onVerified();
+  }else if(ph===PH.CANCELLED){
+    warn('Verificação cancelada',{por:req.cancellingUserId,code:req.cancellationCode});
+    closeSas();vstat('❌ Cancelada'+(req.cancellationCode?' ('+req.cancellationCode+')':''));
+  }
+}
+function attach(v){
+  if(!v||verifier===v)return;verifier=v;
+  log('Verifier anexado:',v.constructor&&v.constructor.name);
+  if(v.on){
+    v.on('show_sas',cb=>showSas(cb));
+    v.on('cancel',e=>{warn('verifier cancel',e&&e.message||e);closeSas()});
+  }
+  const cb=v.getShowSasCallbacks&&v.getShowSasCallbacks();if(cb)showSas(cb);
+  /* verify() é idempotente: envia accept/key e resolve quando concluído */
+  v.verify().then(()=>{ok('SAS concluído');onVerified()}).catch(e=>{warn('SAS encerrado:',e&&e.message||e);closeSas()});
+}
+let verifiedNotified=false;
+function onVerified(){
+  closeSas();vstat('✅ Verificado! Recebendo chaves do outro dispositivo...');
+  if(verifiedNotified)return;verifiedNotified=true;
+  ok('Verificação concluída — o SDK solicita automaticamente as chaves de cross-signing e do backup');
+  setTimeout(()=>{verifiedNotified=false;refreshStatus();diag()},4000);
+  setTimeout(refreshStatus,12000);
+}
+function showSas(cb){
+  if(!cb)return;
+  sasCB=cb;const sas=cb.sas||cb;
+  let list=[];const e=sas.emoji;
+  if(Array.isArray(e))list=e.map(x=>Array.isArray(x)?{c:x[0],n:x[1]}:{c:x.emoji||x,n:x.name||''});
+  else if(e&&typeof e==='object')list=Object.keys(e).sort((a,b)=>a-b).map(k=>({c:e[k][0],n:e[k][1]}));
+  log('Emojis:',list.map(x=>x.c).join(' '));
+  document.getElementById('eg').innerHTML=list.map(x=>`<div class="ei"><span class="c">${esc(x.c)}</span><span class="n">${esc(x.n)}</span></div>`).join('');
+  document.getElementById('dec').textContent=sas.decimal?('Decimal: '+sas.decimal.join(' – ')):'';
+  document.getElementById('vov').classList.add('active');
+}
+function closeSas(){document.getElementById('vov').classList.remove('active')}
+async function sasConfirm(){
+  try{
+    if(!sasCB||!sasCB.confirm)throw new Error('Nenhuma comparação de emojis ativa');
+    closeSas();vstat('Confirmado. Aguardando o outro dispositivo confirmar...');
+    await sasCB.confirm();ok('Confirmado pelo usuário');
+  }catch(e){err('confirm:',e);alert(e.message)}
+}
+async function sasMismatch(){
+  try{if(sasCB&&sasCB.mismatch)sasCB.mismatch();else if(activeRequest)await activeRequest.cancel();warn('Emojis divergentes');closeSas()}catch(e){err(e)}
+}
+async function requestVerification(){
+  if(!cryptoOK){vstat('❌ Criptografia não inicializada');return}
+  try{
+    vstat('Enviando pedido aos seus outros dispositivos...');
+    const c=client.getCrypto&&client.getCrypto();
+    let req;
+    if(c&&c.requestOwnUserVerification)req=await c.requestOwnUserVerification();
+    else if(typeof client.requestVerification==='function')req=await client.requestVerification(myUserId);
+    else throw new Error('Este build não suporta solicitar verificação');
+    ok('Pedido enviado — aceite no Element');onRequest(req);
+  }catch(e){err('requestVerification:',e);vstat('❌ '+e.message)}
+}
+function scanPending(){
+  if(activeRequest&&!finished(activeRequest)){onChange(activeRequest);const cb=verifier&&verifier.getShowSasCallbacks&&verifier.getShowSasCallbacks();if(cb)showSas(cb)}
+  else vstat('Nenhum pedido pendente. Inicie pelo Element ou use o botão acima.');
+}
+
+/* ================= MÍDIA ================= */
+const MAX_AUTO=25*1024*1024;
+function fmtSize(n){return n>1048576?(n/1048576).toFixed(1)+' MB':Math.ceil(n/1024)+' KB'}
+async function downloadMxc(mxc){
+  const m=/^mxc:\/\/([^/]+)\/([^/?#]+)/.exec(mxc||'');if(!m)throw new Error('URL mxc inválida');
+  const base=client.baseUrl.replace(/\/+$/,''),s=encodeURIComponent(m[1]),id=encodeURIComponent(m[2]);
+  const headers={Authorization:'Bearer '+client.getAccessToken()};
+  /* mídia autenticada (Synapse ≥1.111) primeiro; depois o endpoint legado */
+  const urls=[`${base}/_matrix/client/v1/media/download/${s}/${id}?allow_redirect=true`,`${base}/_matrix/media/v3/download/${s}/${id}?allow_redirect=true`];
+  let last=null;
+  for(const u of urls){
+    try{const r=await fetch(u,{headers});if(r.ok)return await r.arrayBuffer();last=new Error('HTTP '+r.status)}
+    catch(e){last=e}
+  }
+  throw last||new Error('falha no download');
+}
+async function decryptAttachment(buf,file){
+  if(!window.crypto||!crypto.subtle)throw new Error('WebCrypto indisponível (abra em HTTPS)');
+  const want=file.hashes&&file.hashes.sha256;
+  if(want){
+    const got=bytesb64(new Uint8Array(await crypto.subtle.digest('SHA-256',buf))).replace(/=+$/,'');
+    if(got!==want.replace(/=+$/,''))throw new Error('hash do anexo não confere');
+  }
+  const k=await crypto.subtle.importKey('jwk',file.key,{name:'AES-CTR'},false,['decrypt']);
+  return crypto.subtle.decrypt({name:'AES-CTR',counter:b64bytes(file.iv),length:64},k,buf);
+}
+/* src = {file?:EncryptedFile, url?:mxc, mime?:string}; kind = image|video|audio|file */
+function mediaURL(src,kind){
+  const mxc=src&&(src.file?src.file.url:src.url);
+  if(!mxc)return Promise.reject(new Error('mensagem sem URL de mídia'));
+  const key=mxc+'|'+kind;
+  if(mediaCache.has(key))return mediaCache.get(key);
+  const p=(async()=>{
+    let buf=await downloadMxc(mxc);
+    if(src.file)buf=await decryptAttachment(buf,src.file);
+    let mime=String(src.mime||'').toLowerCase();
+    /* nunca criar blob HTML/JS a partir de mimetype remoto */
+    if(kind==='file'||!mime.startsWith(kind+'/'))mime=kind==='file'?'application/octet-stream':'';
+    return URL.createObjectURL(new Blob([buf],mime?{type:mime}:{}));
+  })();
+  mediaCache.set(key,p);p.catch(()=>mediaCache.delete(key));
+  return p;
+}
+function mediaSrc(c){const i=c.info||{};return {file:c.file,url:c.url,mime:i.mimetype}}
+function thumbSrc(c){const i=c.info||{};if(!i.thumbnail_file&&!i.thumbnail_url)return null;return {file:i.thumbnail_file,url:i.thumbnail_url,mime:(i.thumbnail_info||{}).mimetype}}
+async function openImage(src){
+  const ov=document.getElementById('imgov'),im=document.getElementById('imgfull');
+  im.removeAttribute('src');ov.classList.add('active');
+  try{im.src=await mediaURL(src,'image')}catch(e){err('imagem:',e);ov.classList.remove('active');alert('Falha ao abrir imagem: '+e.message)}
+}
+async function loadMedia(d,ev){
+  const c=ev.getContent()||{},box=d.querySelector('.media');if(!box)return;
+  const mt=ev.getType()==='m.sticker'?'m.image':c.msgtype,info=c.info||{},full=mediaSrc(c);
+  const fail=e=>{err('mídia:',e);box.innerHTML=`<span class="mload">⚠️ falha ao carregar mídia: ${esc(e.message||e)}</span>`};
+  const lazy=(label,fn)=>{const a=document.createElement('a');a.textContent=label;a.onclick=()=>{box.innerHTML='<span class="mload">carregando…</span>';fn().catch(fail)};box.replaceChildren(a)};
+  try{
+    if(mt==='m.image'){
+      const img=new Image();img.alt=c.body||'';
+      img.src=await mediaURL(thumbSrc(c)||full,'image');
+      img.onclick=()=>openImage(full);
+      img.onerror=()=>fail(new Error('formato de imagem não suportado'));
+      box.replaceChildren(img);
+    }else if(mt==='m.video'||mt==='m.audio'){
+      const kind=mt==='m.video'?'video':'audio';
+      const play=async()=>{const el=document.createElement(kind);el.controls=true;if(kind==='video')el.playsInline=true;el.src=await mediaURL(full,kind);box.replaceChildren(el)};
+      if((info.size||0)>MAX_AUTO)lazy('▶ carregar '+(kind==='video'?'vídeo':'áudio')+' ('+fmtSize(info.size)+')',play);
+      else await play();
+    }else{
+      lazy('⬇ '+(c.body||'arquivo')+(info.size?' ('+fmtSize(info.size)+')':''),async()=>{
+        const u=await mediaURL(full,'file');
+        const a=document.createElement('a');a.href=u;a.download=c.body||'arquivo';document.body.appendChild(a);a.click();a.remove();
+        loadMedia(d,ev);
+      });
+    }
+  }catch(e){fail(e)}
+}
+
+/* ================= TIMELINE ================= */
+function eventView(ev){
+  const type=ev.getType(),c=ev.getContent()||{},sid=ev.getSender(),own=sid===myUserId;
+  const rm=client.getRoom(ev.getRoomId()),grp=rm&&!isDMRoom(rm);
+  const who=own?'Você':((ev.sender&&ev.sender.name)||sid);
+  const cls='m '+(own?'out':'in');
+  const meta=`<span class="meta">${hm(ev.getTs())}${own?tickHTML(ev,rm):''}</span>`;
+  const name=!own&&grp?`<div class="snd" style="color:${colorFor(sid)}">${esc(who)}</div>`:'';
+  const rid=replyIdOf(c),eid=ev.getId()||'';
+  const quote=rid&&!(ev.isRedacted&&ev.isRedacted())?quoteHTML(rm,rid,c.body):'';
+  const canReply=eid.startsWith('$')&&!(ev.isRedacted&&ev.isRedacted())&&(type==='m.room.message'||type==='m.sticker');
+  const rb=canReply?'<button class="rbtn" title="Responder">↩</button>':'';
+  const bub=(inner,x='',media=false)=>({cls:cls+x,h:`<div class="bub">${rb}${name}${quote}${inner}${meta}</div>`,media});
+  const note=t=>({cls:'m note',h:`<div class="pill">${t}</div>`,note:true});
+  const msgLike=type==='m.room.message'||type==='m.sticker'||type==='m.room.encrypted';
+  /* apagada vem antes de "criptografada": uma mensagem cifrada apagada não tem mais o que descriptografar */
+  if(ev.isRedacted&&ev.isRedacted())return msgLike?bub(`<span class="del">🚫 ${own?'Você apagou esta mensagem':'Esta mensagem foi apagada'}</span>`):null;
+  if((ev.isDecryptionFailure&&ev.isDecryptionFailure())||c.msgtype==='m.bad.encrypted')
+    return bub('<span class="del">🔒 Aguardando esta mensagem. Restaure as chaves (⋮ → Chaves e verificação) ou verifique este dispositivo.</span>',' fail');
+  if(type==='m.room.encrypted')return bub('<span class="del">🔓 descriptografando…</span>');
+  if(type==='m.call.invite'){const v=/m=video/.test((c.offer&&c.offer.sdp)||'');return note(`${v?'🎥':'📞'} ${esc(who)} iniciou uma chamada de ${v?'vídeo':'voz'} · ${hm(ev.getTs())}`)}
+  if(type==='m.call.hangup'||type==='m.call.reject')return note('📞 Chamada encerrada · '+hm(ev.getTs()));
+  if(RING_TYPES.includes(type))return note(`${/audio|voice/.test(String(c['m.call.intent']||''))?'📞':'🎥'} ${esc(who)} ${own?'ligou':'ligou para você'} · ${hm(ev.getTs())}`);
+  if(type===RTC_DECLINE)return note('📵 '+esc(who)+' recusou a chamada · '+hm(ev.getTs()));
+  if(type==='m.room.member'){
+    const mem=c.membership,prev=(ev.getPrevContent()||{}).membership,sk=ev.getStateKey(),tgt=sk===myUserId?'Você':(c.displayname||sk);
+    let t=null;
+    if(mem==='join'&&prev!=='join')t=`${esc(tgt)} entrou`;
+    else if(mem==='invite'&&prev!=='invite')t=`${esc(who)} convidou ${esc(tgt)}`;
+    else if(mem==='leave'&&prev==='invite'&&sk===sid)t=`${esc(tgt)} recusou o convite`;
+    else if(mem==='leave'&&prev!=='leave')t=sk===sid?`${esc(tgt)} saiu`:`${esc(who)} removeu ${esc(tgt)}`;
+    else if(mem==='ban')t=`${esc(who)} baniu ${esc(tgt)}`;
+    return t?note(t):null;
+  }
+  if(type==='m.room.name')return c.name?note(`${esc(who)} mudou o nome para "${esc(c.name)}"`):null;
+  if(type==='m.room.encryption')return note('🔒 '+esc(who)+' ativou a criptografia de ponta a ponta');
+  if(type==='m.room.create')return note(`${esc(who)} criou esta conversa`);
+  if(type==='m.sticker')return bub('<div class="media"><span class="mload">carregando…</span></div>',' stk',true);
+  if(type!=='m.room.message')return null;
+  const body=stripFallback(typeof c.body==='string'?c.body:'',!!rid);
+  switch(c.msgtype){
+    case 'm.location':{
+      const g=geoOf(c),desc=(c['org.matrix.msc3488.location']||{}).description||'';
+      if(!g)return bub(`<div class="txt">📍 ${linkify(body)}</div>`);
+      return bub(mapHTML(g)+`<div class="txt">📍 ${esc(desc||'Localização')}</div>`,' md mapt');
+    }
+    case 'm.image':case 'm.video':{
+      const cap=c.filename&&c.filename!==body?`<div class="txt">${linkify(body)}</div>`:'';
+      return bub(`<div class="media"><span class="mload">carregando…</span></div>${cap}`,' md',true);
+    }
+    case 'm.audio':return bub('<div class="media"><span class="mload">carregando…</span></div>',' md',true);
+    case 'm.file':return bub('<div class="doc">📄<div class="media"><span class="mload">…</span></div></div>','',true);
+    case 'm.emote':return bub(`<div class="txt"><i>* ${esc(who)} ${linkify(body)}</i></div>`);
+    default:{
+      if(!body)return null;
+      const g=osmFromText(body);
+      return bub(`<div class="txt${bigEmoji(body)?' big':''}">${linkify(body)}</div>`+(g?mapHTML(g):''),g?' mapt':'');
+    }
+  }
+}
+
+function renderEvent(ev,scroll){
+  const m=document.getElementById('msgs');
+  let d=nodes.get(ev);
+  const v=eventView(ev);
+  if(!v){if(d){d.remove();nodes.delete(ev)}return}
+  const near=m.scrollHeight-m.scrollTop-m.clientHeight<80;
+  if(!d){
+    const em=m.querySelector('.empty');if(em)em.remove();
+    const dk=dayKey(ev.getTs());
+    if(m.dataset.lastDay!==dk){m.insertAdjacentHTML('beforeend',`<div class="day"><span>${esc(dayLabel(ev.getTs()))}</span></div>`);m.dataset.lastDay=dk;m.dataset.lastSender=''}
+    d=document.createElement('div');m.appendChild(d);nodes.set(ev,d);
+    d.dataset.first=(!v.note&&m.dataset.lastSender!==ev.getSender())?'1':'';
+    m.dataset.lastSender=v.note?'':ev.getSender();
+  }
+  d.className=v.cls+(d.dataset.first?' first':'');d.innerHTML=v.h;d.dataset.eid=ev.getId()||'';
+  if(v.media)loadMedia(d,ev);
+  const id=ev.getId();
+  if(id&&id.startsWith('$')){const rm=client.getRoom(ev.getRoomId());m.querySelectorAll(`.qt[data-qid="${CSS.escape(id)}"]`).forEach(q=>{if(!d.contains(q))q.outerHTML=quoteHTML(rm,id,'')})}
+  if(scroll||near)m.scrollTop=m.scrollHeight;
+}
+
+/* ================= CHAMADAS (VoIP 1:1) ================= */
+const CALL_ST={fledgling:'Preparando…',invite_sent:'Chamando…',wait_local_media:'Aguardando microfone/câmera…',create_offer:'Conectando…',create_answer:'Conectando…',connecting:'Conectando…',connected:'🟢 Conectado',ringing:'Chamada recebida…',ended:'Encerrada'};
+function setupCalls(){
+  client.on('Call.incoming',c=>{
+    log('📞 Chamada recebida',{room:c.roomId,from:c.getOpponentMember&&c.getOpponentMember()&&c.getOpponentMember().userId});
+    if(call&&call.state!=='ended'){try{c.hangup('user_busy',false)}catch(e){}return}
+    bindCall(c,true);
+  });
+  /* diagnóstico: registra todo evento de chamada que chega (de quem, versão, motivo) */
+  client.on('received_voip_event',ev=>{
+    try{const c=ev.getContent()||{};log('⇠ evento de chamada',ev.getType(),{de:ev.getSender(),call:c.call_id,versao:c.version,party:c.party_id,motivo:c.reason,conf:c.conf_id})}catch(e){}
+  });
+  setupElementCall();
+}
+function mediaOK(){
+  if(!window.isSecureContext||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+    alert('Chamadas exigem a página em HTTPS (ou localhost) e permissão de microfone/câmera.');return false;
+  }
+  return true;
+}
+function releaseMedia(){try{client&&client.getMediaHandler().stopAllStreams()}catch(e){}}
+async function permState(name){try{return (await navigator.permissions.query({name})).state}catch(e){return 'unknown'}}
+/* restrições que funcionaram neste aparelho; o SDK passa a usá-las (ver patchMediaHandler) */
+let mediaConf={audio:true,video:{width:{ideal:640},height:{ideal:360}}};
+function patchMediaHandler(){
+  try{
+    if(!client)return;
+    const mh=client.getMediaHandler();if(mh._patched)return;mh._patched=true;
+    /* o SDK pede vídeo EXATAMENTE 640x360 no Chrome, o que falha em muitas câmeras de celular */
+    mh.getUserMediaContraints=(a,v)=>({audio:a?mediaConf.audio:false,video:v?mediaConf.video:false});
+  }catch(e){warn('patchMediaHandler:',e.message)}
+}
+async function listInputs(){
+  try{return (await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audioinput'||d.kind==='videoinput')}catch(e){return []}
+}
+async function mediaDiag(){
+  const devs=await listInputs();
+  log('Mídia: mic='+await permState('microphone')+' câmera='+await permState('camera')+' | seguro='+window.isSecureContext+' | iframe='+(window.top!==window));
+  log('Dispositivos:',devs.length?devs.map(d=>d.kind+': '+(d.label||'(sem nome)')+(d.deviceId==='default'?' [padrão]':'')).join(' · '):'nenhum listado');
+  log('Navegador:',navigator.userAgent);
+}
+/* tenta uma lista de restrições; devolve a primeira que abre o dispositivo */
+async function probe(kind,cands){
+  let last=null;
+  for(const c of cands){
+    try{
+      const s=await navigator.mediaDevices.getUserMedia({[kind]:c});
+      const tr=s.getTracks();log('✔ '+kind+' OK:',tr[0]&&tr[0].label||'',JSON.stringify(c));
+      tr.forEach(t=>t.stop());return {conf:c};
+    }catch(e){last=e;warn('✖ '+kind+' falhou',JSON.stringify(c),e.name,e.message);
+      if(e.name==='NotAllowedError'||e.name==='SecurityError')break;
+      await new Promise(r=>setTimeout(r,250));
+    }
+  }
+  return {err:last};
+}
+function sameDevs(devs,kind){const ids=devs.filter(d=>d.kind===kind&&d.deviceId&&d.deviceId!=='default'&&d.deviceId!=='communications').map(d=>d.deviceId);return [...new Set(ids)]}
+/* Pede microfone/câmera a cada chamada. Retorna se haverá vídeo, ou null se o microfone não abriu. */
+async function acquireMedia(video){
+  if(!mediaOK())return null;
+  releaseMedia();patchMediaHandler();
+  await new Promise(r=>setTimeout(r,300));
+  const noProc={echoCancellation:false,noiseSuppression:false,autoGainControl:false};
+  let a=await probe('audio',[true,noProc]);
+  if(a.err&&a.err.name!=='NotAllowedError'){
+    const devs=await listInputs();
+    const ids=sameDevs(devs,'audioinput');
+    if(ids.length){log('Tentando cada microfone individualmente ('+ids.length+')');a=await probe('audio',ids.flatMap(id=>[{deviceId:{exact:id}},{deviceId:{exact:id},...noProc}]))}
+  }
+  if(a.err){
+    const e=a.err;await mediaDiag();
+    let msg;
+    if(e.name==='NotAllowedError'||e.name==='SecurityError')
+      msg=(await permState('microphone'))==='denied'?'O acesso ao microfone está BLOQUEADO para este site.\n\nToque no ícone 🔒 ao lado do endereço → Permissões → permita Microfone e Câmera, e tente de novo.'
+                                                 :'Permissão de microfone não concedida. Tente de novo e toque em "Permitir".';
+    else if(e.name==='NotFoundError')msg='Nenhum microfone encontrado neste aparelho.';
+    else if(e.name==='NotReadableError')msg='O navegador não conseguiu abrir o microfone (o sistema recusou), mesmo testando cada microfone disponível.\n\n'+
+      '• Android: Configurações → Apps → (seu navegador) → Permissões → Microfone = Permitir; desative "Ok Google"/Assistente por voz e reinicie o navegador.\n'+
+      '• Windows: Configurações → Privacidade → Microfone → permitir apps da área de trabalho; Som → Gravação → microfone padrão → Avançado → desmarque "Permitir que aplicativos assumam controle exclusivo".\n'+
+      '• Não use o navegador embutido do VS Code; abra no Chrome/Edge/Firefox.\n\nDetalhes nos logs (📋).';
+    else msg='Não foi possível acessar o microfone: '+e.message;
+    if(/; wv\)|AngeleDeiApp/.test(navigator.userAgent))err('WebView Android: o app hospedeiro precisa (1) declarar RECORD_AUDIO, CAMERA e MODIFY_AUDIO_SETTINGS no AndroidManifest e (2) chamar request.grant() em WebChromeClient.onPermissionRequest. Erro: '+e.name);
+    alert(msg);return null;
+  }
+  mediaConf.audio=a.conf;
+  if(!video)return false;
+  let v=await probe('video',[{width:{ideal:640},height:{ideal:360}},{facingMode:'user'},true]);
+  if(v.err&&v.err.name!=='NotAllowedError'){
+    const ids=sameDevs(await listInputs(),'videoinput');
+    if(ids.length)v=await probe('video',ids.map(id=>({deviceId:{exact:id},width:{ideal:640},height:{ideal:360}})));
+  }
+  if(v.err){warn('Câmera indisponível ('+v.err.name+') — seguindo só com áudio');return false}
+  mediaConf.video=v.conf===true?{}:v.conf;
+  return true;
+}
+async function testMedia(){
+  if(call&&call.state!=='ended'){alert('Encerre a chamada antes de testar.');return}
+  log('--- TESTE DE MICROFONE/CÂMERA ---');await mediaDiag();
+  const r=await acquireMedia(true);
+  if(r!==null){ok('Resultado: microfone OK'+(r?' · câmera OK':' · câmera indisponível'));alert('✅ Microfone OK'+(r?' e câmera OK':' (câmera indisponível)'))}
+}
+let placing=false;
+async function startCall(video){
+  if(!useLegacyCalls())return startECall(video);
+  if(!room||!mediaOK())return;
+  if(call&&call.state!=='ended'){document.getElementById('callov').classList.add('active');return}
+  /* evita duas chamadas paralelas por toque duplo enquanto o microfone é aberto */
+  if(placing)return;placing=true;
+  try{
+    const rm=client.getRoom(room),n=rm?rm.getJoinedMemberCount():0;
+    if(n!==2&&!confirm('Chamadas funcionam em conversas 1:1 (sala com 2 membros). Esta sala tem '+n+'. Tentar mesmo assim?'))return;
+    const v=await acquireMedia(video);if(v===null)return;video=v;
+    const c=matrixcs.createNewMatrixCall(client,room);
+    if(!c){alert('Este navegador não suporta chamadas WebRTC.');return}
+    bindCall(c,false);
+    try{video?await c.placeVideoCall():await c.placeVoiceCall();if(c.state!=='ended')log('Chamada iniciada',video?'(vídeo)':'(voz)')}
+    catch(e){err('Falha ao iniciar chamada:',e);setCallState('❌ '+(e.message||e))}
+  }finally{placing=false}
+}
+function bindCall(c,incoming){
+  call=c;
+  const rm=client.getRoom(c.roomId);
+  document.getElementById('calltitle').textContent='📞 '+(rm?rm.name:c.roomId);
+  document.getElementById('cIn').classList.toggle('hidden',!incoming);
+  document.getElementById('cAct').classList.toggle('hidden',incoming);
+  setCallState(incoming?'Chamada recebida…':'Chamando…');
+  document.getElementById('callov').classList.add('active');
+  if(incoming&&navigator.vibrate)navigator.vibrate([400,200,400,200,400]);
+  c.on('state',s=>{log('chamada:',s);if(call===c)setCallState(CALL_ST[s]||s);if(s==='connected'){document.getElementById('cIn').classList.add('hidden');document.getElementById('cAct').classList.remove('hidden')}});
+  c.on('feeds_changed',()=>{if(call===c)updateFeeds(c)});
+  /* diagnóstico: mostra QUEM encerrou (este app ou o outro lado) e de onde veio a chamada de encerramento */
+  if(c.terminate&&!c._diag){c._diag=true;const t=c.terminate.bind(c);c.terminate=(party,reason,emit)=>{
+    if(c.state!=='ended')warn('Encerrando chamada: por '+(party==='remote'?'OUTRO LADO':'ESTE APP')+', motivo='+reason+', estado='+c.state+'\n'+String(new Error().stack||'').split('\n').slice(2,7).join('\n'));
+    return t(party,reason,emit)}}
+  c.on('hangup',()=>{log('Chamada encerrada',c.hangupReason||'','·',c.hangupParty==='remote'?'pelo outro lado':'por este app');if(call===c)endCallUI(c.hangupReason)});
+  c.on('error',e=>{err('Erro na chamada:',e);if(call===c)setCallState('❌ '+(e.message||e.code||e))});
+  updateFeeds(c);
+}
+function setCallState(t){document.getElementById('callstate').textContent=t}
+function setStream(id,stream){
+  const el=document.getElementById(id);
+  if(el.srcObject!==stream){el.srcObject=stream||null;if(stream)el.play().catch(e=>warn('play '+id+':',e.message))}
+}
+function updateFeeds(c){
+  const rf=c.getRemoteFeeds(),lf=c.getLocalFeeds();
+  const r=rf.find(f=>f.purpose==='m.usermedia')||rf[0],l=lf.find(f=>f.purpose==='m.usermedia')||lf[0];
+  setStream('rvid',r&&r.stream);setStream('lvid',l&&l.stream);
+  document.getElementById('lvid').style.display=l&&l.stream&&l.stream.getVideoTracks().length?'':'none';
+}
+async function answerCall(video){
+  if(!call)return;
+  setCallState('Pedindo microfone/câmera…');
+  const v=await acquireMedia(video);
+  if(v===null){setCallState('❌ Sem acesso ao microfone — toque em Atender para tentar de novo');return}
+  video=v;
+  if(!call)return;
+  document.getElementById('cIn').classList.add('hidden');document.getElementById('cAct').classList.remove('hidden');
+  setCallState('Atendendo…');
+  try{await call.answer(true,video)}catch(e){err('answer:',e);setCallState('❌ '+(e.message||e))}
+}
+function rejectCall(){if(!call)return;try{call.reject()}catch(e){try{call.hangup('user_hangup',false)}catch(_){}}endCallUI()}
+function hangupCall(){if(!call)return;try{call.hangup('user_hangup',false)}catch(e){err('hangup:',e)}endCallUI()}
+function toggleMic(){if(!call)return;const m=!call.isMicrophoneMuted();call.setMicrophoneMuted(m);document.getElementById('bMic').textContent=m?'🔇 Ativar mic':'🎤 Mudo'}
+async function toggleCam(){if(!call)return;const m=!call.isLocalVideoMuted();try{await call.setLocalVideoMuted(m)}catch(e){err('câmera:',e)}document.getElementById('bCam').textContent=m?'📷 Ligar câmera':'📷 Câmera';updateFeeds(call)}
+function endCallUI(reason){
+  setStream('rvid',null);setStream('lvid',null);
+  releaseMedia();
+  if(navigator.vibrate)navigator.vibrate(0);
+  setCallState('Encerrada'+(reason?' ('+reason+')':''));
+  call=null;
+  document.getElementById('bMic').textContent='🎤 Mudo';document.getElementById('bCam').textContent='📷 Câmera';
+  setTimeout(()=>{if(!call)document.getElementById('callov').classList.remove('active')},1200);
+}
+
+/* ================= CHAMADAS ELEMENT CALL (MatrixRTC) =================
+   É o mesmo tipo de chamada do Element X / Element Web atuais. O Element Call roda num iframe como
+   "widget"; esta página é o hospedeiro: envia/lê os eventos da sala, criptografa as chaves de mídia
+   (to-device) e entrega o token OpenID — exatamente o papel do Element Web.
+   Para usar um Element Call próprio: localStorage.setItem('angeledei.ecUrl','https://call.seudominio')
+   Para voltar às chamadas 1:1 antigas: localStorage.setItem('angeledei.legacyCalls','1') */
+const EC_DEFAULT='https://call.element.io';
+const RTC_MEMBER='org.matrix.msc3401.call.member';
+const RING_TYPES=['org.matrix.msc4075.rtc.notification','org.matrix.msc4075.call.notify'];
+const RTC_DECLINE='org.matrix.msc4310.rtc.decline';
+/* recursos novos (MSCs) que este hospedeiro não implementa: o Element Call usa o caminho compatível.
+   ATENÇÃO: eventos agendados (MSC4140/4157) NÃO podem ser negados: se o servidor os suporta, o Element Call
+   agenda a "saída automática" logo após entrar e, se o hospedeiro recusar, encerra com "Connection lost". */
+const EC_DENY=new Set(['org.matrix.msc4407.send.sticky_event','org.matrix.msc4407.receive.sticky_event','org.matrix.msc4533.rtc_livekit_get_token','org.matrix.msc4533.rtc_livekit_delegate_delayed_leave','town.robin.msc3846.turn_servers']);
+const MSC4140='/_matrix/client/unstable/org.matrix.msc4140';
+let delayedNewEndpoint=true;
+/* requisição autenticada ao homeserver; o erro carrega httpStatus/errcode como um MatrixError */
+async function hsReq(method,path,body,query){
+  const u=new URL(client.baseUrl.replace(/\/+$/,'')+path);
+  if(query)for(const [k,v] of Object.entries(query))u.searchParams.set(k,String(v));
+  const r=await fetch(u,{method,headers:{Authorization:'Bearer '+client.getAccessToken(),'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});
+  let j={};try{j=await r.json()}catch(_){}
+  if(!r.ok){const e=new Error(j.error||('HTTP '+r.status));e.httpStatus=r.status;e.errcode=j.errcode||'M_UNKNOWN';e.data=j;e.url=u.toString();throw e}
+  return j;
+}
+function isUnrecognized(e){return e&&(e.errcode==='M_UNRECOGNIZED'||(e.httpStatus===404&&e.errcode!=='M_NOT_FOUND'))}
+async function sendDelayed(delay,type,content,stateKey,rid){
+  const E=encodeURIComponent,txn='ad'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+  const isState=stateKey!==undefined&&stateKey!==null;
+  if(delayedNewEndpoint){
+    try{
+      const body={delay_ms:delay,content};if(isState)body.state_key=stateKey;
+      return await hsReq('PUT',`${MSC4140}/rooms/${E(rid)}/delayed_event/${E(type)}/${E(txn)}`,body);
+    }catch(e){if(!isUnrecognized(e))throw e;delayedNewEndpoint=false;log('Servidor usa o formato antigo de eventos agendados (MSC4140)')}
+  }
+  const path=isState?`/_matrix/client/v3/rooms/${E(rid)}/state/${E(type)}/${E(stateKey)}`:`/_matrix/client/v3/rooms/${E(rid)}/send/${E(type)}/${E(txn)}`;
+  return await hsReq('PUT',path,content,{'org.matrix.msc4140.delay':delay});
+}
+async function updateDelayed(delayId,action){
+  const E=encodeURIComponent;
+  try{await hsReq('POST',`${MSC4140}/delayed_events/${E(delayId)}/${action}`)}
+  catch(e){if(!isUnrecognized(e))throw e;await hsReq('POST',`${MSC4140}/delayed_events/${E(delayId)}`,{action})}
+}
+let ec=null,ecRing=null;
+function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
+/* o pacote UMD do matrix-widget-api expõe um 'require' interno; os exports ficam em '/src/index.ts' */
+function mxw(){const g=window.mxwidgets;if(!g)return null;if(g.ClientWidgetApi)return g;try{const m=g('/src/index.ts');if(m&&m.ClientWidgetApi)return m}catch(e){}return null}
+function ecBase(){return (lsGet('angeledei.ecUrl')||EC_DEFAULT).replace(/\/+$/,'')}
+function useLegacyCalls(){return lsGet('angeledei.legacyCalls')==='1'}
+function rawOf(ev){
+  const r=Object.assign({},ev.getEffectiveEvent());
+  r.type=ev.getType();r.content=ev.getContent();r.sender=ev.getSender();r.room_id=ev.getRoomId();r.event_id=ev.getId();r.origin_server_ts=ev.getTs();
+  if(ev.isState())r.state_key=ev.getStateKey();
+  return r;
+}
+(function ecStyles(){
+  const s=document.createElement('style');
+  s.textContent=`.ecov{position:fixed;inset:0;z-index:1150;background:#000;display:flex;flex-direction:column}
+.ecbar{display:flex;align-items:center;gap:8px;padding:8px 12px;padding-top:calc(8px + env(safe-area-inset-top));background:#111b21;color:#e9edef;font:15px system-ui,sans-serif}
+.ecbar .ect{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ecbar .ecx{width:auto;margin:0;padding:7px 16px;border:none;border-radius:18px;background:#ea0038;color:#fff;font:14px system-ui,sans-serif;letter-spacing:0;cursor:pointer}
+.ecov iframe{flex:1;border:0;width:100%;background:#000}
+.ecring{position:fixed;inset:0;z-index:1160;background:rgba(11,20,26,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:#e9edef;font:16px system-ui,sans-serif;padding:24px;text-align:center}
+.ecring .who{font-size:26px;overflow-wrap:anywhere}
+.ecring .kind{color:#aebac1}
+.ecring .acts{display:flex;gap:56px;margin-top:40px}
+.ecring button{width:66px;height:66px;border-radius:50%;border:none;font-size:28px;cursor:pointer;margin:0;padding:0;color:#fff;letter-spacing:0}
+.ecring .no{background:#ea0038}.ecring .yes{background:#00a884}
+.ecring small{display:block;font-size:12.5px;margin-top:8px;color:#aebac1}`;
+  document.head.appendChild(s);
+})();
+
+/* servidor de mídia (LiveKit) anunciado pelo homeserver */
+async function rtcTransports(){
+  const base=client.baseUrl.replace(/\/+$/,''),headers={Authorization:'Bearer '+client.getAccessToken()};
+  try{const r=await fetch(base+'/_matrix/client/unstable/org.matrix.msc4143/rtc/transports',{headers});if(r.ok){const j=await r.json();if(j.rtc_transports&&j.rtc_transports.length){log('Transportes RTC (API):',j.rtc_transports);return j.rtc_transports}}}catch(e){}
+  const srv=myUserId.split(':').slice(1).join(':');
+  for(const u of ['https://'+srv+'/.well-known/matrix/client',base+'/.well-known/matrix/client']){
+    try{const r=await fetch(u);if(r.ok){const f=(await r.json())['org.matrix.msc4143.rtc_foci'];if(f&&f.length){log('Transportes RTC (well-known):',f);return f}}}catch(e){}
+  }
+  warn('O servidor não anuncia um servidor de mídia (org.matrix.msc4143.rtc_foci no .well-known). Sem isso o Element Call não conecta.');
+  return [];
+}
+
+function makeEcDriver(roomId){
+  const W=mxw();
+  class Driver extends W.WidgetDriver{
+    async validateCapabilities(req){
+      const okc=new Set([...req].filter(c=>!EC_DENY.has(c)));
+      log('Element Call pediu',req.size,'permissões; negadas:',[...req].filter(c=>EC_DENY.has(c)).join(', ')||'nenhuma');
+      return okc;
+    }
+    async sendEvent(type,content,stateKey=null,rid=null){
+      rid=rid||roomId;
+      const r=(stateKey!==null&&stateKey!==undefined)?await client.sendStateEvent(rid,type,content,stateKey):await client.sendEvent(rid,type,content);
+      return {roomId:rid,eventId:r.event_id};
+    }
+    async sendDelayedEvent(delay,type,content,stateKey=null,rid=null){
+      rid=rid||roomId;
+      const r=await sendDelayed(delay,type,content,stateKey,rid);
+      log('Evento agendado ('+type+', '+Math.round(delay/1000)+' s):',r.delay_id||'?');
+      return {roomId:rid,delayId:r.delay_id};
+    }
+    async cancelScheduledDelayedEvent(id){await updateDelayed(id,'cancel')}
+    async restartScheduledDelayedEvent(id){await updateDelayed(id,'restart')}
+    async sendScheduledDelayedEvent(id){await updateDelayed(id,'send')}
+    async sendToDevice(type,encrypted,contentMap){
+      if(!encrypted){
+        const m=new Map();for(const [u,ds] of Object.entries(contentMap))m.set(u,new Map(Object.entries(ds)));
+        await client.sendToDevice(type,m);return;
+      }
+      const users=Object.keys(contentMap);
+      await client.downloadKeys(users,false);
+      const groups=new Map();
+      for(const u of users){
+        const devs=client.getStoredDevicesForUser(u)||[];
+        for(const [did,content] of Object.entries(contentMap[u])){
+          const k=JSON.stringify(content);if(!groups.has(k))groups.set(k,[]);
+          for(const d of (did==='*'?devs:devs.filter(x=>x.deviceId===did)))
+            if(!(u===myUserId&&d.deviceId===myDeviceId))groups.get(k).push({userId:u,deviceInfo:d});
+        }
+      }
+      for(const [k,arr] of groups)if(arr.length)await client.encryptAndSendToDevices(arr,{type,content:JSON.parse(k)});
+    }
+    async readRoomTimeline(rid,type,msgtype,stateKey,limit,since){
+      const rm=client.getRoom(rid||roomId);if(!rm)return [];
+      const evs=rm.getLiveTimeline().getEvents(),out=[];
+      for(let i=evs.length-1;i>=0&&(!(limit>0)||out.length<limit);i--){
+        const e=evs[i];if(since&&e.getId()===since)break;
+        if(e.getType()!==type)continue;
+        if(stateKey!==undefined&&e.getStateKey()!==stateKey)continue;
+        if(msgtype&&(e.getContent()||{}).msgtype!==msgtype)continue;
+        out.push(rawOf(e));
+      }
+      return out;
+    }
+    async readRoomState(rid,type,stateKey){
+      const rm=client.getRoom(rid||roomId);if(!rm)return [];
+      const st=rm.currentState;
+      const evs=stateKey===undefined?st.getStateEvents(type):[st.getStateEvents(type,stateKey)].filter(Boolean);
+      return evs.map(rawOf);
+    }
+    async readRoomEvents(type,msgtype,limit,roomIds,since){return this.readRoomTimeline(roomId,type,msgtype,undefined,limit,since)}
+    async readStateEvents(type,stateKey,limit){const r=await this.readRoomState(roomId,type,stateKey);return limit>0?r.slice(0,limit):r}
+    askOpenID(obs){
+      client.getOpenIdToken().then(t=>obs.update({state:W.OpenIDRequestState.Allowed,token:t}))
+        .catch(e=>{err('OpenID para o Element Call:',e);obs.update({state:W.OpenIDRequestState.Blocked})});
+    }
+    async *getTurnServers(){}
+    async getRtcTransports(){return {rtc_transports:await rtcTransports()}}
+    async readEventRelations(eventId,rid,relType,evType,from,to,limit,dir){
+      const r=await client.fetchRelations(rid||roomId,eventId,relType||null,evType||null,{from,to,limit,dir:dir||'b'});
+      return {chunk:r.chunk||[],nextBatch:r.next_batch,prevBatch:r.prev_batch};
+    }
+    async downloadFile(uri){return {file:new Blob([await downloadMxc(uri)])}}
+    getKnownRooms(){return [roomId]}
+    async navigate(){throw new Error('navegação não suportada')}
+    /* devolve erros do servidor no formato Matrix: o Element Call precisa do errcode/status para decidir
+       (ex.: evento agendado "sumiu" = 404, limite de taxa = M_LIMIT_EXCEEDED) */
+    processError(e){
+      if(!e||!e.httpStatus)return undefined;
+      return {matrix_api_error:{http_status:e.httpStatus,http_headers:{},url:e.url||'',response:Object.assign({},e.data||{},{errcode:e.errcode||'M_UNKNOWN',error:e.message||''})}};
+    }
+  }
+  return new Driver();
+}
+
+/* há uma chamada do Element Call ativa nesta sala, de outra pessoa? */
+function rtcActiveOthers(rm){
+  try{
+    return rm.currentState.getStateEvents(RTC_MEMBER).filter(e=>{
+      const c=e.getContent()||{};if(e.getSender()===myUserId||!Object.keys(c).length)return false;
+      if(Array.isArray(c.memberships))return c.memberships.length>0;
+      const exp=c.expires||14400000,t0=c.created_ts||e.getTs();
+      return t0+exp>Date.now();
+    }).length>0;
+  }catch(e){return false}
+}
+
+async function startECall(video,join,rid){
+  rid=rid||room;if(!rid||!client)return;
+  if(ec){ec.ov.classList.remove('hidden');return}
+  const W=mxw();
+  if(!W){alert('Não foi possível carregar o módulo de chamadas (matrix-widget-api). Verifique a conexão e recarregue.');return}
+  if(!mediaOK())return;
+  stopRing();
+  const rm=client.getRoom(rid);
+  if(join===undefined)join=!!(rm&&rtcActiveOthers(rm));
+  const dm=rm?(rm.getJoinedMemberCount()+rm.getInvitedMemberCount())<=2:true;
+  const intent=(join?'join_existing':'start_call')+(dm?'_dm':'')+(video?'':'_voice');
+  const widgetId='angeledei-ec-'+Date.now().toString(36);
+  const p=new URLSearchParams({widgetId,parentUrl:location.href.split('#')[0],roomId:rid,userId:myUserId,deviceId:myDeviceId,baseUrl:client.baseUrl,
+    lang:'pt-BR',theme:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light',intent,confineToRoom:'true',header:'none',
+    enableE2EE:String(rm?isEnc(rm):true)});
+  const url=ecBase()+'/room#?'+p.toString();
+  const ov=document.createElement('div');ov.className='ecov';
+  ov.innerHTML='<div class="ecbar"><span class="ect"></span><button class="ecx">Encerrar</button></div>';
+  ov.querySelector('.ect').textContent=(video?'🎥 ':'📞 ')+((rm&&rm.name)||rid);
+  const ifr=document.createElement('iframe');
+  ifr.allow='camera; microphone; display-capture; autoplay; clipboard-write; fullscreen';
+  ifr.src=url;ov.appendChild(ifr);document.body.appendChild(ov);
+  let api;
+  try{
+    const widget=new W.Widget({id:widgetId,creatorUserId:myUserId,type:'m.custom',url,name:'Element Call',waitForIframeLoad:false});
+    api=new W.ClientWidgetApi(widget,ifr,makeEcDriver(rid));
+  }catch(e){err('Falha ao preparar o Element Call:',e);ov.remove();alert('Falha ao abrir a chamada: '+e.message);return}
+  ec={api,ifr,ov,roomId:rid,closing:false};
+  const handle=(name,fn)=>api.on('action:'+name,ev=>{ev.preventDefault();try{api.transport.reply(ev.detail,{})}catch(_){}if(fn)fn(ev.detail.data)});
+  handle('im.vector.hangup',()=>{ok('Element Call: chamada encerrada');closeEC(600)});
+  handle('io.element.close',()=>closeEC(0));
+  handle('io.element.join',()=>ok('Element Call: você entrou na chamada'));
+  handle('io.element.device_mute');
+  handle('set_always_on_screen');
+  api.on('ready',()=>ok('Element Call: conectado à página (permissões negociadas)'));
+  ov.querySelector('.ecx').onclick=hangupEC;
+  log('Element Call aberto:',intent,'·',ecBase());
+  setTimeout(()=>{if(ec&&ec.api===api&&!api.hasCapability('org.matrix.msc2762.timeline:'+rid)&&!api.hasCapability('m.always_on_screen'))warn('Element Call ainda não respondeu após 20 s. Verifique a conexão com '+ecBase()+' e se o app permite microfone/câmera para esse endereço.')},20000);
+}
+async function hangupEC(){
+  if(!ec)return;const e=ec;
+  if(e.closing){closeEC(0);return}
+  e.closing=true;
+  try{await Promise.race([e.api.transport.send('im.vector.hangup',{}),new Promise(r=>setTimeout(r,3000))])}catch(x){warn('Encerrar Element Call:',x.message||x)}
+  closeEC(1200);
+}
+function closeEC(delay){
+  const e=ec;if(!e)return;
+  setTimeout(()=>{
+    if(ec!==e)return;try{e.api.stop()}catch(_){}e.ov.remove();ec=null;releaseMedia();
+    /* se o Element Call fechou sem registrar a saída, a chamada fica "zumbi" para os outros: limpa aqui */
+    setTimeout(()=>cleanupOwnRtc(e.roomId),2500);
+  },delay||0);
+}
+/* remove a participação DESTE dispositivo que ficou presa no estado da sala (sem afetar outros aparelhos) */
+async function cleanupOwnRtc(rid){
+  if(!client)return;
+  const rooms=rid?[client.getRoom(rid)]:client.getRooms();
+  for(const rm of rooms){
+    if(!rm||rm.getMyMembership()!=='join'||(ec&&ec.roomId===rm.roomId))continue;
+    let evs=[];try{evs=rm.currentState.getStateEvents(RTC_MEMBER)}catch(_){}
+    for(const e of evs){
+      const c=e.getContent()||{},sk=e.getStateKey()||'';
+      if(e.getSender()!==myUserId||!Object.keys(c).length||Array.isArray(c.memberships))continue;
+      if(c.device_id?c.device_id!==myDeviceId:!sk.includes('_'+myDeviceId+'_'))continue;
+      try{await client.sendStateEvent(rm.roomId,RTC_MEMBER,{},sk);ok('Chamada presa encerrada em',rm.name||rm.roomId)}
+      catch(x){warn('Não foi possível encerrar a chamada presa:',x.message)}
+    }
+  }
+}
+
+/* repassa ao Element Call o que acontece na sala (só depois de descriptografado) */
+function ecFeed(ev){
+  if(!ec||ev.getRoomId()!==ec.roomId)return;
+  if(ev.isBeingDecrypted&&ev.isBeingDecrypted())return;
+  if(ev.getType()==='m.room.encrypted')return;
+  if(ev.isDecryptionFailure&&ev.isDecryptionFailure())return;
+  ec.api.feedEvent(rawOf(ev)).catch(()=>{});
+}
+function setupElementCall(){
+  let cleaned=false;
+  client.on('sync',s=>{if(!cleaned&&(s==='PREPARED'||s==='SYNCING')){cleaned=true;setTimeout(()=>cleanupOwnRtc(),3000)}});
+  client.on('Room.timeline',(ev,rm,toStart)=>{
+    if(toStart)return;
+    ecFeed(ev);
+    if(synced&&rm)onRingEvent(ev,rm);
+  });
+  client.on('Event.decrypted',ev=>{
+    const rm=client.getRoom(ev.getRoomId());
+    if(!rm||rm.findEventById(ev.getId())!==ev)return;
+    ecFeed(ev);
+    if(synced)onRingEvent(ev,rm);
+  });
+  client.on('RoomState.events',ev=>{
+    if(ec&&ev.getRoomId()===ec.roomId)ec.api.feedStateUpdate(rawOf(ev)).catch(()=>{});
+    if(ecRing&&ev.getType()===RTC_MEMBER&&ev.getRoomId()===ecRing.roomId&&ev.getSender()===ecRing.from&&!Object.keys(ev.getContent()||{}).length){log('Quem ligou desistiu');stopRing()}
+  });
+  client.on('toDeviceEvent',async ev=>{
+    if(!ec)return;
+    try{await client.decryptEventIfNeeded(ev)}catch(_){}
+    ec.api.feedToDevice({type:ev.getType(),sender:ev.getSender(),content:ev.getContent()},ev.isEncrypted()).catch(()=>{});
+  });
+}
+
+/* ---- chamada recebida (toque) ---- */
+function onRingEvent(ev,rm){
+  if(!RING_TYPES.includes(ev.getType())||ev.getSender()===myUserId||ec)return;
+  const c=ev.getContent()||{};
+  if((c.notification_type||c.notify_type)!=='ring')return;
+  const t0=c.sender_ts||ev.getTs(),life=c.lifetime||30000;
+  if(Date.now()>t0+life)return;
+  if(ecRing&&ecRing.eventId===ev.getId())return;
+  const intent=String(c['m.call.intent']||'');
+  const video=!/audio|voice/.test(intent);
+  const who=(ev.sender&&ev.sender.name)||ev.getSender();
+  log('📞 Chamada do Element Call recebida de',who,video?'(vídeo)':'(voz)');
+  showRing(rm,ev,who,video,t0+life);
+}
+function showRing(rm,ev,who,video,until){
+  stopRing();
+  const d=document.createElement('div');d.className='ecring';
+  d.innerHTML='<div class="kind"></div><div class="who"></div><div class="kind"></div><div class="acts"><div><button class="no">✕</button><small>Recusar</small></div><div><button class="yes">✆</button><small>Atender</small></div></div>';
+  const k=d.querySelectorAll('.kind');k[0].textContent=video?'Chamada de vídeo':'Chamada de voz';k[1].textContent=rm.name&&rm.name!==who?rm.name:'';
+  d.querySelector('.who').textContent=who;
+  document.body.appendChild(d);
+  const r=ecRing={el:d,roomId:rm.roomId,from:ev.getSender(),eventId:ev.getId()};
+  d.querySelector('.yes').onclick=()=>{stopRing();if(window.selectRoom&&room!==rm.roomId)try{selectRoom(rm)}catch(_){}startECall(video,true,rm.roomId)};
+  d.querySelector('.no').onclick=()=>{stopRing();client.sendEvent(rm.roomId,RTC_DECLINE,{'m.relates_to':{rel_type:'m.reference',event_id:ev.getId()}}).catch(e=>warn('recusar chamada:',e.message))};
+  r.timer=setTimeout(()=>{if(ecRing===r){log('Chamada não atendida');stopRing()}},Math.max(1000,until-Date.now()));
+  ringTone(r);
+}
+function ringTone(r){
+  try{
+    const AC=window.AudioContext||window.webkitAudioContext;
+    if(AC){
+      const ac=new AC(),g=ac.createGain();g.gain.value=0;g.connect(ac.destination);
+      const o=ac.createOscillator();o.frequency.value=440;o.connect(g);o.start();
+      const o2=ac.createOscillator();o2.frequency.value=480;o2.connect(g);o2.start();
+      const beat=()=>{const t=ac.currentTime;g.gain.setValueAtTime(.12,t);g.gain.setValueAtTime(0,t+1.2)};
+      beat();r.iv=setInterval(beat,3000);r.ac=ac;
+    }
+  }catch(e){}
+  if(navigator.vibrate){navigator.vibrate([700,500,700]);r.vib=setInterval(()=>navigator.vibrate([700,500,700]),3000)}
+}
+function stopRing(){
+  const r=ecRing;if(!r)return;ecRing=null;
+  clearTimeout(r.timer);clearInterval(r.iv);clearInterval(r.vib);
+  try{r.ac&&r.ac.close()}catch(_){}
+  if(navigator.vibrate)navigator.vibrate(0);
+  r.el.remove();
+}
+
+/* ================= UI ================= */
+function openSecurity(first){
+  document.getElementById('chat').style.display='none';
+  document.getElementById('security').classList.remove('hidden');
+  document.getElementById('chatbtn').textContent=first?'ENTRAR NO CHAT (sem histórico)':'VOLTAR AO CHAT';
+  const s=loadSession()||{};
+  document.getElementById('devbox').innerHTML='<b>User:</b> '+esc(myUserId||'-')+'<br><b>Device ID:</b> '+esc(myDeviceId||'-')+'<br><b>Nome:</b> '+esc(s.devName||V('devname')||'AngeleDei Web')+'<br><b>E2EE:</b> '+(cryptoOK?'ativo':'inativo');
+}
+function enterChat(){
+  document.getElementById('security').classList.add('hidden');
+  document.getElementById('chat').style.display='flex';
+  refreshStatus();
+  renderRooms();
+  const u=client&&client.getUser(myUserId);
+  setAvatar($('meav'),null,(u&&u.displayName)||myUserId,(u&&u.avatarUrl)||null);
+  $('meav').title=myUserId||'';
+}
+
+function setCStat(t){document.getElementById('cstattxt').textContent=t}
+function toggleSide(){closeMenus()}
+
+function isEnc(rm){try{return !!rm.currentState.getStateEvents('m.room.encryption','')}catch(e){return false}}
+function renderRooms(){if(!client||rrT)return;rrT=setTimeout(()=>{rrT=null;drawRooms()},60)}
+
+async function acceptInvite(id,b){
+  b.disabled=true;b.textContent='Entrando…';
+  try{await client.joinRoom(id);ok('Entrou na sala',id);const rm=await waitRoom(id,'join');if(rm)selectRoom(rm)}
+  catch(e){err('joinRoom:',e);alert('Não foi possível entrar: '+(e.message||e));b.disabled=false;b.textContent='Aceitar'}
+}
+async function declineInvite(id,b){
+  if(!confirm('Recusar este convite?'))return;
+  b.disabled=true;
+  try{await client.leave(id);try{await client.forget(id)}catch(_){}ok('Convite recusado',id);renderRooms()}
+  catch(e){err('leave:',e);alert('Erro: '+(e.message||e));b.disabled=false}
+}
+async function waitRoom(id,membership,ms=8000){
+  const t=Date.now();
+  while(Date.now()-t<ms){const rm=client.getRoom(id);if(rm&&(!membership||rm.getMyMembership()===membership))return rm;await new Promise(r=>setTimeout(r,250))}
+  return client.getRoom(id);
+}
+function selectRoom(rm){
+  stopTyping();if(!replyTo||replyTo.room!==rm.roomId)cancelReply();
+  room=rm.roomId;
+  for(const id of ['mi','sb','callA','callV','invB','recA','recV'])document.getElementById(id).disabled=false;
+  $('chat').classList.add('open');
+  $('welcome').classList.add('hidden');$('conv').classList.remove('hidden');
+  $('rtitle').textContent=rm.name||rm.roomId;
+  setAvatar($('rav'),rm);
+  updateSubtitle();closeMenus();hideEmoji();
+  $('mi').value=draftOf(room);requestAnimationFrame(autoGrow);updateSendBtn();
+  stick=true;renderTimeline(rm,false);
+  markRead(rm);renderRooms();
+  if(isMobile()&&!(history.state&&history.state.wachat))history.pushState({wachat:1},'');
+  if(!isTouch())$('mi').focus();
+}
+
+async function sendMsg(){
+  const i=document.getElementById('mi'),txt=i.value.trim();if(!txt||!room)return;
+  const id=room;
+  const content=Object.assign({msgtype:'m.text',body:txt},replyRel(id));
+  i.value='';drafts.delete(id);autoGrow();updateSendBtn();stopTyping();hideEmoji();cancelReply();
+  try{await client.sendMessage(id,content)}
+  catch(e){err('envio:',e);if(!i.value&&room===id){i.value=txt;autoGrow();updateSendBtn()}alert('Erro ao enviar: '+(e.message||e))}
+}
+
+/* ================= GRAVAÇÃO DE ÁUDIO/VÍDEO ================= */
+const REC_MAX=5*60*1000;
+let rec=null;
+function pickMime(video){
+  const c=video?['video/webm;codecs=vp8,opus','video/webm','video/mp4']:['audio/webm;codecs=opus','audio/ogg;codecs=opus','audio/webm','audio/mp4'];
+  return c.find(m=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(m))||'';
+}
+function mmss(ms){const s=Math.floor(ms/1000);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
+async function openRecorder(video){
+  if(!room)return;
+  if(!window.MediaRecorder){alert('Este navegador não suporta gravação.');return}
+  if(call&&call.state!=='ended'){alert('Encerre a chamada antes de gravar.');return}
+  const v=await acquireMedia(video);if(v===null)return;
+  if(video&&!v){if(!confirm('Câmera indisponível. Gravar só áudio?'))return;video=false}
+  let stream;
+  try{stream=await navigator.mediaDevices.getUserMedia({audio:mediaConf.audio,video:video?mediaConf.video:false})}
+  catch(e){err('gravação getUserMedia:',e);alert('Não foi possível abrir '+(video?'câmera/microfone':'microfone')+': '+e.message);return}
+  const mime=pickMime(video);let mr;
+  try{mr=new MediaRecorder(stream,mime?{mimeType:mime}:undefined)}
+  catch(e){stream.getTracks().forEach(t=>t.stop());alert('Falha ao iniciar gravação: '+e.message);return}
+  const r=rec={video,stream,mr,mime,chunks:[],t0:Date.now(),room};
+  const vt=video&&stream.getVideoTracks()[0];if(vt){const s=vt.getSettings();r.w=s.width;r.h=s.height}
+  mr.ondataavailable=e=>{if(e.data&&e.data.size)r.chunks.push(e.data)};
+  mr.onstop=()=>onRecStop(r);
+  mr.start(1000);
+  document.getElementById('rectitle').textContent=video?'🎥 Gravando vídeo':'🎙 Gravando áudio';
+  const pv=document.getElementById('recprev');pv.classList.toggle('hidden',!video);pv.srcObject=video?stream:null;
+  document.getElementById('recplay').innerHTML='';
+  document.getElementById('recR1').classList.remove('hidden');document.getElementById('recR2').classList.add('hidden');
+  document.getElementById('recst').textContent='';
+  const tm=document.getElementById('rectime');tm.textContent='00:00';tm.classList.add('on');
+  document.getElementById('recov').classList.add('active');
+  r.timer=setInterval(()=>{const d=Date.now()-r.t0;tm.textContent=mmss(d);if(d>=REC_MAX)stopRec()},250);
+  log('Gravação iniciada',video?'(vídeo)':'(áudio)',mr.mimeType||mime);
+}
+function stopTracks(r){clearInterval(r.timer);r.stream.getTracks().forEach(t=>t.stop());const pv=document.getElementById('recprev');pv.srcObject=null}
+function stopRec(){if(rec&&rec.mr.state!=='inactive'){rec.dur=Date.now()-rec.t0;rec.mr.stop()}}
+function onRecStop(r){
+  stopTracks(r);
+  document.getElementById('rectime').classList.remove('on');
+  if(r.cancelled||r!==rec)return;
+  const type=((r.mr.mimeType||r.mime||(r.video?'video/webm':'audio/webm')).split(';')[0]);
+  r.blob=new Blob(r.chunks,{type});r.url=URL.createObjectURL(r.blob);
+  if(!r.blob.size){document.getElementById('recst').textContent='❌ Gravação vazia';return}
+  document.getElementById('recprev').classList.add('hidden');
+  const el=document.createElement(r.video?'video':'audio');el.controls=true;el.playsInline=true;el.src=r.url;
+  document.getElementById('recplay').replaceChildren(el);
+  document.getElementById('rectitle').textContent='Revisar '+(r.video?'vídeo':'áudio')+' · '+mmss(r.dur);
+  document.getElementById('recR1').classList.add('hidden');document.getElementById('recR2').classList.remove('hidden');
+  document.getElementById('recst').textContent=fmtSize(r.blob.size);
+  ok('Gravação concluída',mmss(r.dur),fmtSize(r.blob.size),type);
+}
+function cancelRec(){
+  const r=rec;rec=null;
+  if(r){r.cancelled=true;if(r.mr.state!=='inactive')r.mr.stop();else stopTracks(r);if(r.url&&!r.sent)URL.revokeObjectURL(r.url)}
+  document.getElementById('recplay').innerHTML='';
+  document.getElementById('recov').classList.remove('active');
+}
+async function uploadMedia(blob,name,encrypt,onProg){
+  const progressHandler=p=>onProg&&p&&p.total&&onProg(p.loaded/p.total);
+  if(!encrypt){const r=await client.uploadContent(blob,{name,type:blob.type,progressHandler});return {url:r.content_uri||r}}
+  const key=await crypto.subtle.generateKey({name:'AES-CTR',length:256},true,['encrypt','decrypt']);
+  const iv=new Uint8Array(16);crypto.getRandomValues(iv.subarray(0,8));
+  const ct=await crypto.subtle.encrypt({name:'AES-CTR',counter:iv,length:64},key,await blob.arrayBuffer());
+  const jwk=await crypto.subtle.exportKey('jwk',key);
+  const sha=new Uint8Array(await crypto.subtle.digest('SHA-256',ct));
+  const r=await client.uploadContent(new Blob([ct],{type:'application/octet-stream'}),{type:'application/octet-stream',includeFilename:false,progressHandler});
+  const np=s=>s.replace(/=+$/,'');
+  return {file:{v:'v2',url:r.content_uri||r,key:{kty:'oct',key_ops:['encrypt','decrypt'],alg:'A256CTR',k:jwk.k,ext:true},iv:np(bytesb64(iv)),hashes:{sha256:np(bytesb64(sha))}}};
+}
+async function sendRec(){
+  const r=rec;if(!r||!r.blob)return;
+  const b=document.getElementById('recSend'),st=document.getElementById('recst');b.disabled=true;
+  const rm=client.getRoom(r.room),enc=rm?isEnc(rm):true;
+  const ext={'audio/webm':'webm','audio/ogg':'ogg','audio/mp4':'m4a','video/webm':'webm','video/mp4':'mp4'}[r.blob.type]||'bin';
+  const stamp=new Date().toISOString().slice(0,19).replace(/[T:]/g,'-');
+  const name=(r.video?'Video-':'Audio-')+stamp+'.'+ext;
+  try{
+    st.textContent='Enviando'+(enc?' (criptografado)':'')+'…';
+    const up=await uploadMedia(r.blob,name,enc,f=>st.textContent='Enviando… '+Math.round(f*100)+'%');
+    const info={mimetype:r.blob.type,size:r.blob.size,duration:r.dur};
+    let content;
+    if(r.video){if(r.w)info.w=r.w;if(r.h)info.h=r.h;content={msgtype:'m.video',body:name,info}}
+    else content={msgtype:'m.audio',body:name,info,'org.matrix.msc1767.audio':{duration:r.dur},'org.matrix.msc3245.voice':{}};
+    Object.assign(content,up);
+    /* mostra a própria mídia sem baixar de novo */
+    mediaCache.set((up.file?up.file.url:up.url)+'|'+(r.video?'video':'audio'),Promise.resolve(r.url));
+    await client.sendMessage(r.room,content);
+    r.sent=true;ok('Mídia enviada',name);cancelRec();
+  }catch(e){err('envio de mídia:',e);st.textContent='❌ '+(e.message||e);b.disabled=false}
+}
+
+/* ================= NOVA SALA / CONVITES ================= */
+let rmMode='new',rmKind='dm',invitees=[],searchT=null,searchSeq=0,lastRes=[];
+function myDomain(){return (myUserId||'').split(':').slice(1).join(':')}
+/* sem "@" = usuário do mesmo homeserver: "joao" → "@joao:<meu servidor>" */
+function normInvitee(s){
+  s=(s||'').trim();if(!s)return '';
+  if(s.startsWith('@'))return s.includes(':')?s:s+':'+myDomain();
+  return '@'+(s.includes(':')?s:s.toLowerCase()+':'+myDomain());
+}
+function validMxid(id){return /^@[^\s:@]+:[^\s]+$/.test(id)}
+function openNewRoom(){
+  rmMode='new';if(document.getElementById('side').classList.contains('open'))toggleSide();
+  document.getElementById('rmtitle').textContent='Nova sala';
+  document.getElementById('rmNew').classList.remove('hidden');
+  document.getElementById('rmGo').textContent='Criar';
+  document.getElementById('rmName').value='';document.getElementById('rmTopic').value='';document.getElementById('rmEnc').checked=true;
+  resetPeople();setRoomKind('dm');
+  document.getElementById('roomov').classList.add('active');
+}
+function openInvite(){
+  if(!room)return;rmMode='invite';
+  const rm=client.getRoom(room);
+  document.getElementById('rmtitle').textContent='Convidar para '+((rm&&rm.name)||room);
+  document.getElementById('rmNew').classList.add('hidden');
+  document.getElementById('rmGo').textContent='Convidar';
+  resetPeople();
+  document.getElementById('roomov').classList.add('active');
+}
+function resetPeople(){invitees=[];lastRes=[];['usrQ'].forEach(i=>document.getElementById(i).value='');['usrRes','chips','rmst'].forEach(i=>document.getElementById(i).innerHTML='');
+  document.getElementById('usrHint').textContent='Digite só o nome de usuário para alguém de '+myDomain()+', ou o ID completo (@usuario:servidor) para outro servidor.';
+  document.getElementById('rmGo').disabled=false}
+function closeRoomModal(){document.getElementById('roomov').classList.remove('active')}
+function setRoomKind(k){
+  rmKind=k;
+  document.getElementById('tDM').classList.toggle('cf',k==='dm');document.getElementById('tGrp').classList.toggle('cf',k==='group');
+  document.getElementById('grpF').classList.toggle('hidden',k!=='group');
+  if(k==='dm'&&invitees.length>1){invitees=invitees.slice(0,1);renderChips()}
+}
+function searchUsers(){
+  clearTimeout(searchT);
+  const q=document.getElementById('usrQ').value.trim(),box=document.getElementById('usrRes');
+  if(!q){box.innerHTML='';lastRes=[];return}
+  const cand=normInvitee(q),seq=++searchSeq;
+  const show=list=>{
+    if(seq!==searchSeq)return;
+    lastRes=list.filter(u=>u.id!==myUserId&&!invitees.some(i=>i.id===u.id));
+    box.innerHTML='';
+    lastRes.forEach(u=>{const d=document.createElement('div');d.className='ru';d.innerHTML=`${esc(u.name||u.id)}<small>${esc(u.id)}${u.hint?' · '+esc(u.hint):''}</small>`;d.onclick=()=>addInvitee(u.id,u.name);box.appendChild(d)});
+  };
+  const base=validMxid(cand)?[{id:cand,name:'',hint:q.startsWith('@')?'ID informado':'usuário de '+myDomain()}]:[];
+  show(base);
+  searchT=setTimeout(async()=>{
+    try{
+      const r=await client.searchUserDirectory({term:q.replace(/^@/,''),limit:10});
+      const sameHs=!q.startsWith('@'),dom=':'+myDomain();
+      const found=(r.results||[]).filter(u=>!sameHs||u.user_id.endsWith(dom)).map(u=>({id:u.user_id,name:u.display_name||''}));
+      const merged=[...found.filter(u=>u.id===cand),...base.filter(b=>!found.some(u=>u.id===b.id)),...found.filter(u=>u.id!==cand)];
+      show(merged);
+    }catch(e){warn('busca de usuários:',e.message)}
+  },300);
+}
+function addFirstResult(){if(lastRes[0])addInvitee(lastRes[0].id,lastRes[0].name);else{const id=normInvitee(document.getElementById('usrQ').value);if(validMxid(id))addInvitee(id,'')}}
+async function addInvitee(id,name){
+  const st=document.getElementById('rmst');st.className='status';
+  if(id===myUserId){st.textContent='Você não pode convidar a si mesmo';return}
+  if(invitees.some(i=>i.id===id))return;
+  if(rmMode==='invite'){const rm=client.getRoom(room),m=rm&&rm.getMember(id);if(m&&(m.membership==='join'||m.membership==='invite')){st.textContent=id+' já está '+(m.membership==='join'?'na sala':'convidado');st.className='status bad';return}}
+  st.textContent='Verificando '+id+'…';
+  try{const p=await client.getProfileInfo(id);name=name||p.displayname||'';st.textContent=''}
+  catch(e){
+    if(e.errcode==='M_NOT_FOUND'||e.httpStatus===404){st.textContent='❌ Usuário '+id+' não encontrado';st.className='status bad';return}
+    st.textContent='⚠️ Não foi possível confirmar '+id+' ('+(e.errcode||e.message)+'), adicionado mesmo assim';st.className='status bad';
+  }
+  if(rmMode==='new'&&rmKind==='dm')invitees=[];
+  invitees.push({id,name});renderChips();
+  document.getElementById('usrQ').value='';document.getElementById('usrRes').innerHTML='';lastRes=[];
+}
+function renderChips(){
+  const c=document.getElementById('chips');c.innerHTML='';
+  invitees.forEach((u,i)=>{const d=document.createElement('span');d.className='chip';d.innerHTML=`${esc(u.name?u.name+' · ':'')}${esc(u.id)}<b>×</b>`;d.querySelector('b').onclick=()=>{invitees.splice(i,1);renderChips()};c.appendChild(d)});
+}
+function findDM(userId){
+  const d=acct('m.direct')||{};
+  for(const id of d[userId]||[]){const rm=client.getRoom(id);if(rm&&rm.getMyMembership()==='join'){const m=rm.getMember(userId);if(m&&(m.membership==='join'||m.membership==='invite'))return rm}}
+  return null;
+}
+async function submitRoomModal(){
+  const st=document.getElementById('rmst'),b=document.getElementById('rmGo');st.className='status';
+  const pending=document.getElementById('usrQ').value.trim();
+  if(pending&&!invitees.length){await addInvitee(normInvitee(pending),'');if(!invitees.length)return}
+  const ids=invitees.map(u=>u.id);
+  b.disabled=true;
+  try{
+    if(rmMode==='invite'){
+      if(!ids.length)throw new Error('Adicione ao menos uma pessoa');
+      const fails=[];
+      for(const id of ids){st.textContent='Convidando '+id+'…';try{await client.invite(room,id);ok('Convidado',id)}catch(e){fails.push(id+': '+(e.errcode||e.message))}}
+      if(fails.length)throw new Error('Falhou: '+fails.join(' | '));
+      st.textContent='✅ Convite(s) enviado(s)';st.className='status ok';renderRooms();setTimeout(closeRoomModal,900);return;
+    }
+    const enc=[{type:'m.room.encryption',state_key:'',content:{algorithm:'m.megolm.v1.aes-sha2'}}];
+    let opts;
+    if(rmKind==='dm'){
+      if(ids.length!==1)throw new Error('Escolha uma pessoa para a conversa direta');
+      const ex=findDM(ids[0]);
+      if(ex&&confirm('Já existe uma conversa com '+ids[0]+'. Abrir a existente?')){closeRoomModal();selectRoom(ex);return}
+      opts={preset:'trusted_private_chat',is_direct:true,invite:ids,visibility:'private',initial_state:enc};
+    }else{
+      const name=V('rmName');if(!name)throw new Error('Informe o nome da sala');
+      opts={name,preset:'private_chat',invite:ids,visibility:'private',initial_state:document.getElementById('rmEnc').checked?enc:[]};
+      const topic=V('rmTopic');if(topic)opts.topic=topic;
+    }
+    st.textContent='Criando sala…';
+    const r=await client.createRoom(opts);
+    ok('Sala criada',r.room_id,ids);
+    if(rmKind==='dm'){
+      try{const d=Object.assign({},acct('m.direct')||{});d[ids[0]]=[...new Set([...(d[ids[0]]||[]),r.room_id])];await client.setAccountData('m.direct',d)}
+      catch(e){warn('m.direct:',e.message)}
+    }
+    st.textContent='✅ Sala criada';st.className='status ok';
+    const rm=await waitRoom(r.room_id,'join');
+    closeRoomModal();if(rm)selectRoom(rm);
+  }catch(e){err('sala/convite:',e);st.textContent='❌ '+(e.message||e);st.className='status bad';b.disabled=false}
+}
+
+async function doLogout(){
+  if(!confirm('Sair? Este dispositivo será removido e as chaves locais apagadas.'))return;
+  try{if(call)call.hangup('user_hangup',false)}catch(e){}
+  try{if(ec)await hangupEC()}catch(e){}
+  try{await client.logout(true)}catch(e){warn('logout:',e.message);try{client.stopClient()}catch(_){}}
+  clearSession();await deleteCryptoDB();location.reload();
+}
+document.addEventListener('gesturestart',e=>e.preventDefault());
+/* ================= LAYOUT WHATSAPP (novo) ================= */
+/* ================= LISTA DE CONVERSAS (estilo WhatsApp) ================= */
+let rrT=null,roomFilter='all';
+/* ================= TIMELINE ================= */
+/* ================= EXTRAS DO LAYOUT WHATSAPP ================= */
+function $(id){return document.getElementById(id)}
+function isTouch(){return matchMedia('(pointer:coarse)').matches}
+function isMobile(){return window.innerWidth<900}
+function hm(ts){return new Date(ts).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}
+function dayKey(ts){const d=new Date(ts);return d.getFullYear()+'-'+d.getMonth()+'-'+d.getDate()}
+function daysAgo(ts){const d=new Date(ts),n=new Date();return Math.round((new Date(n.getFullYear(),n.getMonth(),n.getDate())-new Date(d.getFullYear(),d.getMonth(),d.getDate()))/864e5)}
+function dayLabel(ts){const k=daysAgo(ts),d=new Date(ts);if(k===0)return 'Hoje';if(k===1)return 'Ontem';if(k<7&&k>0)return d.toLocaleDateString('pt-BR',{weekday:'long'});return d.toLocaleDateString('pt-BR')}
+function listTime(ts){return daysAgo(ts)===0?hm(ts):dayLabel(ts)}
+function linkify(s){return esc(s).replace(/\bhttps?:\/\/[^\s<"']+[^\s<"'.,;:!?)\]]/g,u=>`<a href="${u}" target="_blank" rel="noopener noreferrer">${u}</a>`)}
+function bigEmoji(s){s=s.trim();return s.length<=16&&!/[0-9#*]/.test(s)&&/^(?:\p{Extended_Pictographic}|\p{Emoji_Component}|‍|️|\s)+$/u.test(s)}
+
+const AV_COLORS=['#00a884','#53bdeb','#7f66ff','#ff8f6b','#d1913c','#e542a3','#02a698','#5e47de','#a5b337','#fc9775','#dc5b5b','#25a2c4'];
+function colorFor(s){let h=0;for(const ch of String(s))h=(h*31+ch.charCodeAt(0))|0;return AV_COLORS[Math.abs(h)%AV_COLORS.length]}
+function initials(n){
+  /* por letra (code point), nunca por unidade UTF-16: emoji/acentos decompostos viravam "J�" */
+  n=String(n||'?').normalize('NFC').trim();
+  if(n.startsWith('@'))n=n.slice(1).split(':')[0];
+  const letter=w=>{const m=w.match(/[\p{L}\p{N}]/u);return m?m[0]:''};
+  const ws=n.split(/\s+/).map(letter).filter(Boolean);
+  if(!ws.length)return [...n.replace(/^[#!]/,'')][0]||'?';
+  return (ws[0]+(ws.length>1?ws[ws.length-1]:'')).toLocaleUpperCase('pt-BR');
+}
+let _dm=null,_dmT=0;
+function isDMRoom(rm){
+  if(!_dm||Date.now()-_dmT>5000){const d=acct('m.direct')||{};_dm=new Set();for(const k in d)(d[k]||[]).forEach(id=>_dm.add(id));_dmT=Date.now()}
+  if(_dm.has(rm.roomId))return true;
+  try{return !rm.currentState.getStateEvents('m.room.name','')&&(rm.getJoinedMemberCount()+rm.getInvitedMemberCount())<=2}catch(e){return false}
+}
+function roomMxc(rm){
+  try{let u=rm.getMxcAvatarUrl&&rm.getMxcAvatarUrl();if(!u&&isDMRoom(rm)){const o=rm.getAvatarFallbackMember&&rm.getAvatarFallbackMember();u=o&&o.getMxcAvatarUrl&&o.getMxcAvatarUrl()}return u||null}catch(e){return null}
+}
+const avUrl=new Map(),avFail=new Set();
+function setAvatar(el,rm,name,mxc){
+  name=name||(rm&&rm.name)||'?';
+  if(mxc===undefined)mxc=rm?roomMxc(rm):null;
+  const paint=u=>{el.textContent='';el.style.background=`center/cover no-repeat url("${u}")`};
+  el.textContent=initials(name);el.style.background=colorFor(rm?rm.roomId:name);
+  if(!mxc||avFail.has(mxc))return;
+  if(avUrl.has(mxc))return paint(avUrl.get(mxc));
+  mediaURL({url:mxc},'image').then(u=>{avUrl.set(mxc,u);if(el.isConnected)paint(u)}).catch(()=>avFail.add(mxc));
+}
+
+const TICK1='<svg viewBox="0 0 16 11"><path d="M2.5 5.8 5.6 8.8 12 1.8"/></svg>';
+const TICK2='<svg viewBox="0 0 16 11"><path d="M.8 5.8 3.9 8.8 10.3 1.8"/><path d="M7.6 8.6 7.8 8.8 14.2 1.8"/></svg>';
+const CLOCK='<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M8 4.6V8l2.2 1.4"/></svg>';
+function readByOthers(rm,id){try{return rm.getJoinedMembers().some(m=>m.userId!==myUserId&&rm.hasUserReadEvent(m.userId,id))}catch(e){return false}}
+function tickHTML(ev,rm){
+  const st=ev.status,id=ev.getId()||'';
+  let cls='tk',ic=TICK1;
+  if(st==='not_sent'||st==='cancelled'){cls+=' err';ic='⚠'}
+  else if(st&&st!=='sent'){cls+=' clock';ic=CLOCK}
+  else if(rm&&id.startsWith('$')&&readByOthers(rm,id)){cls+=' read';ic=TICK2}
+  return `<span class="${cls}" data-eid="${esc(id)}">${ic}</span>`;
+}
+function updateTicks(rm){document.querySelectorAll('#msgs .tk').forEach(el=>{const ev=rm.findEventById(el.dataset.eid);if(ev)el.outerHTML=tickHTML(ev,rm)})}
+
+function previewText(ev,rm){
+  const t=ev.getType(),c=ev.getContent()||{},own=ev.getSender()===myUserId;
+  let s=null;
+  if(ev.isRedacted&&ev.isRedacted()){if(t==='m.room.message'||t==='m.room.encrypted'||t==='m.sticker')s='🚫 Mensagem apagada'}
+  else if((ev.isDecryptionFailure&&ev.isDecryptionFailure())||c.msgtype==='m.bad.encrypted')s='🔒 Mensagem criptografada';
+  else if(t==='m.room.encrypted')s='🔒 …';
+  else if(t==='m.call.invite'||RING_TYPES.includes(t))s='📞 Chamada';
+  else if(t===RTC_DECLINE)s='📵 Chamada recusada';
+  else if(t==='m.sticker')s='Figurinha';
+  else if(t==='m.room.message'){const b=stripFallback(typeof c.body==='string'?c.body:'',!!replyIdOf(c));const cap=b&&!/\.[a-z0-9]{2,5}$/i.test(b)?' '+b:'';s={'m.image':'📷'+(cap||' Foto'),'m.video':'🎥'+(cap||' Vídeo'),'m.audio':'🎤 Áudio','m.file':'📄 '+b,'m.location':'📍 Localização'}[c.msgtype]||(c.msgtype==='m.emote'?'* '+b:b)}
+  if(!s)return null;
+  const who=!own&&!isDMRoom(rm)?(((ev.sender&&ev.sender.name)||ev.getSender()).split(' ')[0]+': '):'';
+  return {text:who+s.replace(/\s+/g,' '),own};
+}
+function previewOf(rm){
+  const evs=rm.getLiveTimeline().getEvents();
+  for(let i=evs.length-1;i>=0;i--){const p=previewText(evs[i],rm);if(p)return {ev:evs[i],...p}}
+  return null;
+}
+function unreadOf(rm){if(rm.roomId===room&&!document.hidden)return 0;try{return rm.getUnreadNotificationCount('total')||0}catch(e){return 0}}
+function setFilter(b,f){
+  roomFilter=f;
+  document.querySelectorAll('.filters button').forEach(x=>x.classList.toggle('on',x===b));
+  document.querySelectorAll('.bnav button').forEach(x=>x.classList.toggle('on',x.dataset.t===(f==='group'?'groups':'chats')));
+  $('side').classList.remove('calls');drawRooms();
+}
+/* barra inferior (celular): Conversas · Grupos · Ligações · Ajustes */
+function setTab(t){
+  if(t==='settings'){openSecurity();return}
+  document.querySelectorAll('.bnav button').forEach(x=>x.classList.toggle('on',x.dataset.t===t));
+  $('side').classList.toggle('calls',t==='calls');
+  $('rq').placeholder=t==='calls'?'Pesquisar ligação':'Pesquisar';
+  if(t==='calls'){roomFilter='calls';drawRooms();return}
+  const f=t==='groups'?'group':'all';roomFilter=f;
+  document.querySelectorAll('.filters button').forEach(x=>x.classList.toggle('on',x.dataset.f===f));
+  drawRooms();
+}
+function drawRooms(){
+  if(!client)return;
+  const q=($('rq').value||'').trim().toLowerCase();
+  const all=client.getRooms(),byTs=(a,b)=>(b.getLastActiveTimestamp()||0)-(a.getLastActiveTimestamp()||0);
+  const inv=all.filter(r=>r.getMyMembership()==='invite').sort(byTs);
+  const rs=all.filter(r=>r.getMyMembership()==='join').sort(byTs);
+  const c=$('rooms'),top=c.scrollTop;c.innerHTML='';
+  let unreadRooms=0,groups=0;
+  for(const rm of rs){if(unreadOf(rm))unreadRooms++;if(!isDMRoom(rm))groups++}
+  $('fcUn').textContent=unreadRooms||'';$('fcGr').textContent=groups||'';
+  $('bbChats').textContent=(unreadRooms+inv.length)||'';
+  document.title=((unreadRooms+inv.length)?'('+(unreadRooms+inv.length)+') ':'')+'AngeleDei · Chat';
+  if(roomFilter==='calls'){drawCalls(c,q);c.scrollTop=top;return}
+  inv.forEach(rm=>{
+    if(q&&!(rm.name||'').toLowerCase().includes(q))return;
+    const me=rm.getMember(myUserId),by=me&&me.events&&me.events.member&&me.events.member.getSender();
+    const d=document.createElement('div');d.className='room inv';
+    d.innerHTML=`<div class="av lg"></div><div class="rb"><div class="r1"><span class="rn">${esc(rm.name||rm.roomId)}</span><span class="rt">convite</span></div><div class="r2"><span class="rp"><span>✉️ de ${esc(by||'?')}</span></span></div><div class="invb"><button class="btn cn">Recusar</button><button class="btn cf">Aceitar</button></div></div>`;
+    setAvatar(d.firstChild,rm);
+    const [no,yes]=d.querySelectorAll('button');
+    yes.onclick=()=>acceptInvite(rm.roomId,yes);no.onclick=()=>declineInvite(rm.roomId,no);
+    c.appendChild(d);
+  });
+  rs.forEach(rm=>{
+    const un=unreadOf(rm),dm=isDMRoom(rm);
+    if(q&&!(rm.name||'').toLowerCase().includes(q))return;
+    if(roomFilter==='unread'&&!un)return;
+    if(roomFilter==='group'&&dm)return;
+    if(roomFilter==='dm'&&!dm)return;
+    const p=previewOf(rm);
+    const d=document.createElement('div');
+    d.className='room'+(room===rm.roomId?' active':'')+(un?' unr':'');
+    const sub=p?(p.own?tickHTML(p.ev,rm):'')+`<span>${p.own&&!dm?'Você: ':''}${esc(p.text)}</span>`:`<span>${isEnc(rm)?'🔒 ':''}${dm?'Toque para conversar':rm.getJoinedMemberCount()+' participantes'}</span>`;
+    d.innerHTML=`<div class="av lg"></div><div class="rb"><div class="r1"><span class="rn">${esc(rm.name||rm.roomId)}</span><span class="rt">${p?esc(listTime(p.ev.getTs())):''}</span></div><div class="r2"><span class="rp">${sub}</span>${un?`<span class="ub">${un>99?'99+':un}</span>`:''}</div></div>`;
+    setAvatar(d.firstChild,rm);
+    d.onclick=()=>selectRoom(rm);c.appendChild(d);
+  });
+  if(!c.children.length)c.innerHTML='<div class="nores">'+(q||roomFilter!=='all'?'Nenhuma conversa encontrada':'Nenhuma conversa ainda.<br>Toque no botão verde para começar.')+'</div>';
+  c.scrollTop=top;
+}
+/* histórico de ligações montado a partir das conversas carregadas */
+function callHistory(){
+  const out=[];
+  for(const rm of client.getRooms()){
+    if(rm.getMyMembership()!=='join')continue;
+    const evs=rm.getLiveTimeline().getEvents();
+    for(let i=0;i<evs.length;i++){
+      const e=evs[i],t=e.getType();
+      if(t!=='m.call.invite'&&!RING_TYPES.includes(t))continue;
+      const c=e.getContent()||{},own=e.getSender()===myUserId;
+      const video=t==='m.call.invite'?/m=video/.test((c.offer&&c.offer.sdp)||''):!/audio|voice/.test(String(c['m.call.intent']||''));
+      let answered=own;
+      for(let j=i+1;!answered&&j<evs.length;j++){
+        const x=evs[j];if(x.getSender()!==myUserId)continue;
+        const xt=x.getType(),xc=x.getContent()||{};
+        if(t==='m.call.invite'?(xt==='m.call.answer'&&xc.call_id===c.call_id):(xt===RTC_MEMBER&&Object.keys(xc).length>0))answered=true;
+      }
+      out.push({rm,ts:e.getTs(),own,video,missed:!answered});
+    }
+  }
+  return out.sort((a,b)=>b.ts-a.ts).slice(0,100);
+}
+function drawCalls(c,q){
+  const list=callHistory().filter(k=>!q||(k.rm.name||'').toLowerCase().includes(q));
+  for(const k of list){
+    const d=document.createElement('div');d.className='room'+(k.missed?' miss':'');
+    const when=(daysAgo(k.ts)===0?'Hoje':dayLabel(k.ts))+', '+hm(k.ts);
+    d.innerHTML=`<div class="av lg"></div><div class="rb"><div class="r1"><span class="rn">${esc(k.rm.name||k.rm.roomId)}</span></div><div class="r2"><span class="rp"><span class="cdir ${k.missed?'miss':'ok'}">${k.own?'↗':'↙'}</span><span>${esc(when)}</span></span></div></div><button class="cb" title="Ligar"><svg><use href="#i-${k.video?'video':'phone'}"/></svg></button>`;
+    setAvatar(d.firstChild,k.rm);
+    d.querySelector('.cb').onclick=e=>{e.stopPropagation();selectRoom(k.rm);startCall(k.video)};
+    d.onclick=()=>selectRoom(k.rm);
+    c.appendChild(d);
+  }
+  if(!list.length)c.innerHTML='<div class="nores">Nenhuma ligação recente.<br>Abra uma conversa e toque em 📞 ou 🎥.</div>';
+}
+
+function updateSubtitle(){
+  const el=$('rsub'),rm=room&&client&&client.getRoom(room);if(!rm){el.textContent='';return}
+  const typing=rm.getMembers().filter(m=>m.typing&&m.userId!==myUserId);
+  el.classList.toggle('typ',!!typing.length);
+  if(typing.length){el.textContent=isDMRoom(rm)?'digitando…':typing.map(m=>(m.name||m.userId).split(' ')[0]).join(', ')+(typing.length>1?' estão':' está')+' digitando…';return}
+  if(isDMRoom(rm)){
+    const o=rm.guessDMUserId&&rm.guessDMUserId(),u=o&&client.getUser(o);
+    if(u&&(u.presence==='online'||u.currentlyActive))el.textContent='online';
+    else if(u&&u.lastPresenceTs&&u.lastActiveAgo!=null){const t=u.lastPresenceTs-u.lastActiveAgo;el.textContent='visto por último '+(daysAgo(t)===0?'hoje':daysAgo(t)===1?'ontem':'em '+new Date(t).toLocaleDateString('pt-BR'))+' às '+hm(t)}
+    else el.textContent=o||'';
+    return;
+  }
+  const ms=rm.getJoinedMembers().map(m=>m.userId===myUserId?'Você':(m.name||m.userId)).sort((a,b)=>a==='Você'?1:b==='Você'?-1:a.localeCompare(b));
+  el.textContent=ms.slice(0,12).join(', ')+(ms.length>12?'…':'');
+}
+
+function renderTimeline(rm,keep){
+  const m=$('msgs'),fromBottom=m.scrollHeight-m.scrollTop;
+  m.innerHTML='';delete m.dataset.lastDay;delete m.dataset.lastSender;nodes=new WeakMap();
+  const tl=rm.getLiveTimeline();
+  if(tl.getPaginationToken('b'))m.insertAdjacentHTML('beforeend','<div class="older">↑ role para carregar mensagens antigas</div>');
+  if(isEnc(rm))m.insertAdjacentHTML('beforeend','<div class="encn">🔒 As mensagens são protegidas com criptografia de ponta a ponta. Ninguém fora desta conversa pode lê-las.</div>');
+  tl.getEvents().forEach(e=>renderEvent(e,false));
+  if(!m.querySelector('.m'))m.insertAdjacentHTML('beforeend','<div class="m note empty"><div class="pill">Nenhuma mensagem ainda. Diga oi! 👋</div></div>');
+  m.scrollTop=keep?m.scrollHeight-fromBottom:m.scrollHeight;
+}
+let stick=true,backLoading=false;
+function onMsgsScroll(){
+  const m=$('msgs');stick=m.scrollHeight-m.scrollTop-m.clientHeight<80;
+  if(m.scrollTop<60&&!backLoading&&room)loadOlder();
+}
+async function loadOlder(){
+  const rm=client.getRoom(room);if(!rm)return;
+  const tl=rm.getLiveTimeline();if(!tl.getPaginationToken('b'))return;
+  backLoading=true;const id=room,before=tl.getEvents().length;
+  try{await client.scrollback(rm,30);if(room===id&&tl.getEvents().length!==before)renderTimeline(rm,true)}
+  catch(e){warn('histórico:',e.message)}
+  finally{backLoading=false}
+}
+const lastRR={};
+function markRead(rm){
+  if(!rm||document.hidden||rm.roomId!==room)return;
+  const evs=rm.getLiveTimeline().getEvents();
+  for(let i=evs.length-1;i>=0;i--){
+    const e=evs[i],id=e.getId();
+    if(!id||!id.startsWith('$'))continue;
+    if(lastRR[rm.roomId]===id)return;
+    lastRR[rm.roomId]=id;
+    try{rm.setUnreadNotificationCount('total',0);rm.setUnreadNotificationCount('highlight',0)}catch(_){}
+    client.sendReadReceipt(e).catch(x=>warn('recibo de leitura:',x.message));
+    return;
+  }
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&room&&client){markRead(client.getRoom(room));renderRooms()}});
+
+function closeChat(fromPop){
+  if(!fromPop&&history.state&&history.state.wachat){history.back();return}
+  stopTyping();saveDraft();cancelReply();room=null;
+  $('chat').classList.remove('open');$('conv').classList.add('hidden');$('welcome').classList.remove('hidden');
+  closeMenus();renderRooms();
+}
+window.addEventListener('popstate',()=>{if(room)closeChat(true)});
+
+function toggleMenu(id,e){if(e)e.stopPropagation();const m=$(id),was=m.classList.contains('open');closeMenus();if(!was)m.classList.add('open')}
+function closeMenus(){document.querySelectorAll('.menu.open').forEach(m=>m.classList.remove('open'))}
+document.addEventListener('click',closeMenus);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeMenus();hideEmoji()}});
+
+/* ---- composição: rascunho, auto-altura, digitando…, botão mic/enviar ---- */
+const drafts=new Map();
+function draftOf(id){return drafts.get(id)||''}
+function saveDraft(){if(room){const v=$('mi').value;if(v)drafts.set(room,v);else drafts.delete(room)}}
+function autoGrow(){const i=$('mi');if(!i.clientWidth)return requestAnimationFrame(()=>{if(i.clientWidth)autoGrow()});i.style.height='42px';i.style.height=Math.min(i.scrollHeight,130)+'px'}
+function updateSendBtn(){const has=!!$('mi').value.trim();$('sbi').setAttribute('href',has?'#i-send':'#i-mic');$('sb').classList.toggle('send',has);$('sb').title=has?'Enviar':'Gravar áudio'}
+let typT=null,typOn=false;
+function onType(){
+  autoGrow();updateSendBtn();saveDraft();
+  if(!room||!client)return;
+  const has=!!$('mi').value.trim();
+  if(!has){stopTyping();return}
+  if(!typOn){typOn=true;client.sendTyping(room,true,6000).catch(()=>{})}
+  clearTimeout(typT);typT=setTimeout(stopTyping,4000);
+}
+function stopTyping(){clearTimeout(typT);if(typOn&&room&&client){client.sendTyping(room,false).catch(()=>{})}typOn=false}
+function miKey(e){if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&!isTouch()){e.preventDefault();sendMsg()}}
+function sendOrRec(){if($('mi').value.trim())sendMsg();else openRecorder(false)}
+
+const EMOJIS='😀 😂 🤣 😊 😍 😘 😎 🤔 😅 😉 😢 😭 😡 😱 👍 👎 👏 🙏 🙌 💪 👋 🤝 ❤️ 💚 💔 🔥 ✨ 🎉 🎂 ✅ ❌ ⚠️ 💯 😴 🤗 🙈 😇 🤩 😬 🥳 🤦 🤷 👀 ☕ 🍕 🍺 ⚽ 🚗 ✈️ 🏠 📞 📷 🎵 💡 🙂 🙃 😋 🥰 😏 😐'.split(' ');
+function toggleEmoji(){
+  const e=$('emo');
+  if(!e.children.length){e.innerHTML=EMOJIS.map(x=>`<button type="button">${x}</button>`).join('');e.onclick=ev=>{const b=ev.target.closest('button');if(b)insertText(b.textContent)}}
+  e.classList.toggle('hidden');
+}
+function hideEmoji(){$('emo').classList.add('hidden')}
+function insertText(t){
+  const i=$('mi'),s=i.selectionStart??i.value.length,e2=i.selectionEnd??s;
+  i.value=i.value.slice(0,s)+t+i.value.slice(e2);i.selectionStart=i.selectionEnd=s+t.length;
+  onType();if(!isTouch())i.focus();
+}
+
+/* ---- anexos: escolher, colar, arrastar ---- */
+function pickFile(accept){const f=$('fileIn');f.accept=accept;f.value='';f.click()}
+async function onFiles(inp){const files=[...inp.files];inp.value='';for(const f of files)await sendFile(f)}
+function onPaste(e){const fs=[...((e.clipboardData&&e.clipboardData.files)||[])];if(fs.length){e.preventDefault();fs.forEach(f=>sendFile(f))}}
+function imgDims(file){return new Promise(res=>{const u=URL.createObjectURL(file),i=new Image();i.onload=()=>{res({w:i.naturalWidth,h:i.naturalHeight});URL.revokeObjectURL(u)};i.onerror=()=>{res(null);URL.revokeObjectURL(u)};i.src=u})}
+async function sendFile(file){
+  if(!room)return;
+  const id=room,rm=client.getRoom(id),enc=rm?isEnc(rm):true,up=$('upl');
+  up.classList.remove('hidden');up.textContent='Enviando '+file.name+'…';
+  try{
+    const mime=file.type||'application/octet-stream';
+    const kind=/^image\//.test(mime)?'image':/^video\//.test(mime)?'video':/^audio\//.test(mime)?'audio':'file';
+    const info={mimetype:mime,size:file.size};
+    if(kind==='image'){const d=await imgDims(file);if(d){info.w=d.w;info.h=d.h}}
+    const res=await uploadMedia(file,file.name,enc,f=>up.textContent='Enviando '+file.name+'… '+Math.round(f*100)+'%');
+    if(kind!=='file')mediaCache.set((res.file?res.file.url:res.url)+'|'+kind,Promise.resolve(URL.createObjectURL(file)));
+    const rel=replyRel(id);cancelReply();
+    await client.sendMessage(id,Object.assign({msgtype:'m.'+kind,body:file.name,info},res,rel));
+    ok('Arquivo enviado',file.name);up.classList.add('hidden');
+  }catch(e){err('envio de arquivo:',e);up.textContent='❌ Falha ao enviar '+file.name+': '+(e.message||e);setTimeout(()=>up.classList.add('hidden'),7000)}
+}
+(function setupDrop(){
+  const cv=$('conv'),dz=$('drop');let n=0;
+  cv.addEventListener('dragenter',e=>{if(room&&e.dataTransfer&&[...e.dataTransfer.types].includes('Files')){n++;dz.classList.add('on')}});
+  cv.addEventListener('dragleave',()=>{if(--n<=0){n=0;dz.classList.remove('on')}});
+  cv.addEventListener('dragover',e=>{if(room)e.preventDefault()});
+  cv.addEventListener('drop',e=>{e.preventDefault();n=0;dz.classList.remove('on');if(room)[...e.dataTransfer.files].forEach(f=>sendFile(f))});
+  /* imagens/vídeos que terminam de carregar não devem tirar a conversa do fim */
+  $('msgs').addEventListener('load',()=>{if(stick){const m=$('msgs');m.scrollTop=m.scrollHeight}},true);
+  $('msgs').addEventListener('loadedmetadata',()=>{if(stick){const m=$('msgs');m.scrollTop=m.scrollHeight}},true);
+})();
+window.addEventListener('resize',()=>{if(room)autoGrow()});
+/* ================= RESPOSTAS (reply) ================= */
+/* remove o "fallback" antigo de resposta: linhas "> <@fulano> texto" seguidas de linha em branco */
+function stripFallback(b,isReply){
+  if(!isReply||!b||!b.startsWith('>'))return b;
+  const L=b.split('\n');let i=0;
+  while(i<L.length&&L[i].startsWith('>'))i++;
+  if(i<L.length&&L[i]==='')i++;
+  return L.slice(i).join('\n');
+}
+function replyIdOf(c){const r=(c&&c['m.relates_to'])||{};return r['m.in_reply_to']&&r['m.in_reply_to'].event_id||null}
+function msgSnippet(ev){
+  const t=ev.getType(),c=ev.getContent()||{};
+  if(ev.isRedacted&&ev.isRedacted())return '🚫 Mensagem apagada';
+  if(t==='m.room.encrypted'||c.msgtype==='m.bad.encrypted')return '🔒 Mensagem criptografada';
+  if(t==='m.sticker')return 'Figurinha';
+  const b=stripFallback(typeof c.body==='string'?c.body:'',!!replyIdOf(c));
+  const cap=b&&!/\.[a-z0-9]{2,5}$/i.test(b)?' '+b:'';
+  return {'m.image':'📷'+(cap||' Foto'),'m.video':'🎥'+(cap||' Vídeo'),'m.audio':'🎤 Áudio','m.file':'📄 '+b,'m.location':'📍 Localização'}[c.msgtype]||b;
+}
+function whoOf(rm,sid,ev){
+  if(sid===myUserId)return 'Você';
+  if(ev&&ev.sender&&ev.sender.name)return ev.sender.name;
+  try{const m=rm&&rm.getMember(sid);if(m&&m.name)return m.name}catch(_){}
+  return sid?sid.replace(/^@/,'').split(':')[0]:'Mensagem';
+}
+function quoteBox(sid,who,txt,id){
+  const col=sid===myUserId?'var(--grn)':colorFor(sid||'?');
+  return `<div class="qt"${id?` data-qid="${esc(id)}"`:''} style="border-left-color:${col}"><div class="qn" style="color:${col}">${esc(who)}</div><div class="qx">${esc(String(txt||'').replace(/\s+/g,' ').slice(0,200))}</div></div>`;
+}
+/* citação dentro do balão: usa a mensagem original se estiver carregada; senão o texto de fallback */
+function quoteHTML(rm,id,fallbackBody){
+  const o=rm&&rm.findEventById(id);
+  if(o)return quoteBox(o.getSender(),whoOf(rm,o.getSender(),o),msgSnippet(o),id);
+  const m=/^> <([^>]+)> ?(.*)/.exec(fallbackBody||'');
+  if(m)return quoteBox(m[1],whoOf(rm,m[1]),m[2],id);
+  return quoteBox('','Mensagem','mensagem anterior — role para cima para carregar',id);
+}
+let replyTo=null;
+function startReply(eid){
+  const rm=room&&client.getRoom(room),ev=rm&&eid&&rm.findEventById(eid);if(!ev)return;
+  replyTo={room,eid};
+  $('rbar').innerHTML=quoteBox(ev.getSender(),whoOf(rm,ev.getSender(),ev),msgSnippet(ev))+'<button class="icb" onclick="cancelReply()" title="Cancelar resposta">✕</button>';
+  $('rbar').classList.remove('hidden');hideEmoji();
+  $('mi').focus();
+}
+function cancelReply(){replyTo=null;const b=$('rbar');if(b){b.classList.add('hidden');b.innerHTML=''}}
+function replyRel(rid){return replyTo&&replyTo.room===rid?{'m.relates_to':{'m.in_reply_to':{event_id:replyTo.eid}}}:{}}
+function jumpTo(id){
+  const r=$('msgs').querySelector(`.m[data-eid="${CSS.escape(id)}"]`);
+  if(!r){toast('A mensagem original ainda não foi carregada. Role a conversa para cima.');return}
+  r.scrollIntoView({block:'center',behavior:'smooth'});
+  r.classList.remove('flash');void r.offsetWidth;r.classList.add('flash');
+}
+let toastT=null;
+function toast(t){let e=$('toast');if(!e){e=document.createElement('div');e.id='toast';e.className='toast';document.body.appendChild(e)}e.textContent=t;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),3200)}
+(function setupReply(){
+  const m=$('msgs');
+  m.addEventListener('click',e=>{
+    const b=e.target.closest('.rbtn');
+    if(b){e.stopPropagation();const r=b.closest('.m');if(r)startReply(r.dataset.eid);return}
+    const q=e.target.closest('.qt');
+    if(q&&q.dataset.qid)jumpTo(q.dataset.qid);
+  });
+  /* deslizar o balão para a direita = responder (como no app) */
+  let sx=0,sy=0,row=null,dx=0,lock=null;
+  m.addEventListener('touchstart',e=>{
+    const r=e.target.closest('.m');
+    if(!r||!r.querySelector('.rbtn')){row=null;return}
+    row=r;sx=e.touches[0].clientX;sy=e.touches[0].clientY;dx=0;lock=null;
+  },{passive:true});
+  m.addEventListener('touchmove',e=>{
+    if(!row)return;
+    const x=e.touches[0].clientX-sx,y=e.touches[0].clientY-sy;
+    if(lock===null&&(Math.abs(x)>10||Math.abs(y)>10))lock=(Math.abs(x)>Math.abs(y)*1.3&&x>0)?'h':'v';
+    if(lock!=='h')return;
+    dx=Math.max(0,Math.min(80,x));
+    const b=row.querySelector('.bub');b.style.transition='none';b.style.transform=`translateX(${dx}px)`;
+    row.classList.toggle('swp',dx>55);
+  },{passive:true});
+  const end=()=>{
+    if(!row)return;const r=row;row=null;
+    const b=r.querySelector('.bub');b.style.transition='';b.style.transform='';
+    r.classList.remove('swp');
+    if(lock==='h'&&dx>55){if(navigator.vibrate)navigator.vibrate(15);startReply(r.dataset.eid)}
+  };
+  m.addEventListener('touchend',end);m.addEventListener('touchcancel',end);
+})();
+
+/* ================= MINIMAPA (OpenStreetMap / geo:) ================= */
+function geoOk(lat,lon){return isFinite(lat)&&isFinite(lon)&&Math.abs(lat)<=85&&Math.abs(lon)<=180}
+function osmFromText(s){
+  if(!s)return null;
+  let m=/geo:(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/i.exec(s);
+  if(m&&geoOk(+m[1],+m[2]))return {lat:+m[1],lon:+m[2],z:16};
+  m=/https?:\/\/(?:www\.)?(?:openstreetmap\.org|osm\.org)\/[^\s<"']*/i.exec(s);
+  if(!m)return null;
+  try{
+    const u=new URL(m[0]),q=u.searchParams;
+    let lat=parseFloat(q.get('mlat')??q.get('lat')),lon=parseFloat(q.get('mlon')??q.get('lon')),z=parseFloat(q.get('zoom'));
+    const h=/map=(\d+(?:\.\d+)?)\/(-?\d+(?:\.\d+)?)\/(-?\d+(?:\.\d+)?)/.exec(u.hash);
+    if(h){z=+h[1];if(!geoOk(lat,lon)){lat=+h[2];lon=+h[3]}}
+    if(!geoOk(lat,lon))return null;
+    return {lat,lon,z:isFinite(z)?z:16,href:m[0]};
+  }catch(e){return null}
+}
+function geoOf(c){return osmFromText(c.geo_uri||((c['org.matrix.msc3488.location']||{}).uri)||'')}
+function osmLink(g){return g.href||`https://www.openstreetmap.org/?mlat=${g.lat}&mlon=${g.lon}#map=${Math.round(g.z)}/${g.lat}/${g.lon}`}
+/* monta o mapa com os "tiles" do OSM, centralizado no ponto, sem biblioteca */
+function mapHTML(g){
+  const z=Math.min(18,Math.max(2,Math.round(g.z||16))),n=2**z,W=260,H=150;
+  const lr=g.lat*Math.PI/180,px=(g.lon+180)/360*n*256,py=(1-Math.log(Math.tan(lr)+1/Math.cos(lr))/Math.PI)/2*n*256;
+  const L=px-W/2,T=py-H/2;let imgs='';
+  for(let ty=Math.floor(T/256);ty<=Math.floor((T+H)/256);ty++){
+    if(ty<0||ty>=n)continue;
+    for(let tx=Math.floor(L/256);tx<=Math.floor((L+W)/256);tx++){
+      const x=((tx%n)+n)%n;
+      imgs+=`<img src="https://tile.openstreetmap.org/${z}/${x}/${ty}.png" style="left:${Math.round(tx*256-L)}px;top:${Math.round(ty*256-T)}px" alt="" loading="lazy" draggable="false">`;
+    }
+  }
+  return `<a class="map" href="${esc(osmLink(g))}" target="_blank" rel="noopener noreferrer" title="Abrir no OpenStreetMap">${imgs}<span class="pin"></span><span class="osmc">© OpenStreetMap</span></a>`;
+}
+
+/* ================= ENVIAR LOCALIZAÇÃO ================= */
+let locPos=null,locSeq=0;
+function openLocation(){
+  if(!room)return;
+  closeMenus();locPos=null;
+  $('locdesc').value='';
+  $('locov').classList.add('active');
+  locate();
+}
+function closeLocation(){locSeq++;locPos=null;$('locov').classList.remove('active')}
+function locate(){
+  const st=$('locst'),go=$('locgo'),retry=$('locretry'),seq=++locSeq;
+  go.disabled=true;retry.classList.add('hidden');st.className='status';
+  $('locmap').innerHTML='<div class="spin"></div>';
+  const fail=msg=>{if(seq!==locSeq)return;$('locmap').innerHTML='<span style="font-size:40px">📍</span>';st.textContent=msg;st.className='status bad';retry.classList.remove('hidden')};
+  if(!window.isSecureContext||!navigator.geolocation)return fail('A localização só funciona com a página em HTTPS (ou localhost) e num navegador com GPS.');
+  st.textContent='Obtendo sua localização…';
+  navigator.geolocation.getCurrentPosition(p=>{
+    if(seq!==locSeq)return;
+    const {latitude:lat,longitude:lon,accuracy:acc}=p.coords;
+    locPos={lat,lon,acc:Math.round(acc||0),ts:p.timestamp||Date.now()};
+    $('locmap').innerHTML=mapHTML({lat,lon,z:acc>1500?13:acc>300?15:17});
+    st.textContent='Precisão aproximada: ±'+(acc>=1000?(acc/1000).toFixed(1)+' km':Math.round(acc)+' m');
+    go.disabled=false;
+    log('Localização obtida',lat.toFixed(5),lon.toFixed(5),'±'+Math.round(acc)+'m');
+  },e=>{
+    warn('geolocalização:',e.code,e.message);
+    fail(e.code===1?'Permissão de localização negada. Libere a localização para este site (ícone 🔒 ao lado do endereço) e, no celular, para o navegador/app nas configurações do Android.'
+        :e.code===3?'Demorou demais para obter a localização. Verifique se o GPS está ligado e tente de novo.'
+        :'Não foi possível obter a localização ('+(e.message||'indisponível')+').');
+  },{enableHighAccuracy:true,timeout:20000,maximumAge:30000});
+}
+async function sendLocation(){
+  const p=locPos,id=room;if(!p||!id)return;
+  const lat=+p.lat.toFixed(6),lon=+p.lon.toFixed(6),desc=$('locdesc').value.trim();
+  const geo=`geo:${lat},${lon}`+(p.acc?`;u=${p.acc}`:'');
+  const link=`https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=17/${lat}/${lon}`;
+  const body=(desc?desc+' — ':'📍 Localização: ')+link;
+  /* formato padrão (m.location + MSC3488): Element e outros clientes mostram como mapa; os demais veem o link */
+  const content=Object.assign({
+    msgtype:'m.location',body,geo_uri:geo,
+    'org.matrix.msc3488.location':Object.assign({uri:geo},desc?{description:desc}:{}),
+    'org.matrix.msc3488.asset':{type:'m.self'},
+    'org.matrix.msc3488.ts':p.ts,
+    'org.matrix.msc1767.text':body
+  },replyRel(id));
+  $('locgo').disabled=true;$('locst').textContent='Enviando…';
+  try{await client.sendMessage(id,content);cancelReply();closeLocation();ok('Localização enviada')}
+  catch(e){err('envio de localização:',e);$('locst').textContent='❌ '+(e.message||e);$('locst').className='status bad';$('locgo').disabled=false}
+}
+log('Página carregada. Olm:',!!window.Olm,'SDK:',typeof matrixcs!=='undefined');
+(function resume(){
+  const s=loadSession();if(!s||!s.token)return;
+  document.getElementById('hs').value=s.hs;document.getElementById('uid').value=s.userId;document.getElementById('devname').value=s.devName||'AngeleDei Web';
+  const st=document.getElementById('lstatus');st.textContent='Retomando sessão '+s.deviceId+'...';
+  startSession(s,st,false).catch(e=>{
+    err('Erro ao retomar sessão:',e);
+    /* só descarta a sessão se o servidor recusou o token; falha de rede/CDN não deve criar um dispositivo novo */
+    const auth=e&&(e.errcode==='M_UNKNOWN_TOKEN'||e.httpStatus===401);
+    st.textContent='Erro: '+(e.message||e)+(auth?' — faça login novamente.':' — recarregue a página para tentar de novo.');
+    if(auth)clearSession();
+  });
+})();
+</script>
+</body>
+</html>
